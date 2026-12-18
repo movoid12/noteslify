@@ -161,9 +161,9 @@ export default function NoteEditor({
                 <RichTextEditor.AlignRight />
               </RichTextEditor.ControlsGroup>
             </RichTextEditor.Toolbar>
-            {sessionData?.user !== undefined ? (
+            {sessionData?.user === undefined ? null : (
               <RichTextEditor.Content mih={'30vh'} />
-            ) : null}
+            )}
           </RichTextEditor>
         </Tabs.Panel>
       </Tabs>
