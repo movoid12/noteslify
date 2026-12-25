@@ -8,9 +8,9 @@ import {
   HydrationBoundary,
   QueryClientProvider,
 } from '@tanstack/react-query';
-import type { Session } from 'better-auth';
 import type { AppType } from 'next/app';
 import { useState } from 'react';
+import type { Session } from '~/lib/clients';
 import { cssVariablesResolver, theme } from '~/theme';
 import { makeQueryClient, makeTrpcClient, TRPCProvider } from '~/utils/api';
 

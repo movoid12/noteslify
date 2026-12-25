@@ -1,4 +1,5 @@
 name: CI Workflow - Lint, Format, and Security Checks
+
 on:
   pull_request:
     branches:
@@ -6,10 +7,18 @@ on:
   push:
     branches:
       - main
+  schedule:
+    - cron: "0 3 * * 2"
+      timezone: "Europe/Berlin"
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   code-analysis:
     name: Code Analysis
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
     runs-on: ubuntu-latest
 
     steps:
@@ -39,7 +48,180 @@ jobs:
         run: pnpm audit --audit-level high
 
       - name: Run lint check and format check ✅
-        run: biome ci
+        run: pnpm check:ci
 
       - name: Run type check ✅
         run: pnpm typecheck
+
+  trivy-pr-scan:
+    name: Trivy Security Scan (PR)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Trivy scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: "true"
+          format: template
+          template: "@.github/trivy/report.md.tpl"
+          output: trivy-report.md
+          exit-code: "1"
+          hide-progress: true
+          version: v0.77.0
+
+      - name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-pr-report
+          path: trivy-report.md
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Publish Trivy report to workflow summary
+        if: always()
+        run: |
+          if [[ -s trivy-report.md ]]; then
+            cat trivy-report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Comment Trivy report on PR
+        if: always()
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        continue-on-error: true
+        with:
+          script: |
+            const commentTrivyReport = require('./.github/scripts/comment-trivy-pr.cjs');
+            await commentTrivyReport({ github, context, core });
+
+  trivy-weekly-scan:
+    name: Trivy Weekly Security Scan
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run Trivy scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: "false"
+          format: template
+          template: "@.github/trivy/report.md.tpl"
+          output: trivy-report.md
+          exit-code: "0"
+          hide-progress: true
+          version: v0.77.0
+
+      - name: Create or update weekly security issue
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require('node:fs');
+            const report = fs.readFileSync('trivy-report.md', 'utf8').trim();
+            const findingsMatch = report.match(/<!-- trivy-findings: (\d+) -->/);
+            const findings = findingsMatch ? Number.parseInt(findingsMatch[1], 10) : 0;
+            core.info(`Trivy HIGH/CRITICAL findings: ${findings}`);
+            if (findings === 0) {
+              core.notice('No HIGH/CRITICAL findings; no GitHub issue created.');
+              return;
+            }
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const dateParts = new Intl.DateTimeFormat('en-CA', {
+              timeZone: 'Europe/Berlin',
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit',
+            }).formatToParts(new Date());
+            const part = (type) => dateParts.find((entry) => entry.type === type).value;
+            const scanDate = `${part('year')}-${part('month')}-${part('day')}`;
+            const issueMarker = '<!-- trivy-weekly-tracking -->';
+            let content = report.replace(/^<!-- trivy-findings: \d+ -->\n?/, '').trim();
+            content += `\n\n---\n[View full workflow run and report artifact](${runUrl})`;
+            const maxLength = 60000;
+            if (content.length > maxLength) {
+              content = `${content.slice(0, maxLength)}\n\n...report truncated. Download the full artifact from the workflow run.`;
+            }
+            const label = 'security';
+            try {
+              await github.rest.issues.getLabel({ owner, repo, name: label });
+            } catch (error) {
+              if (error.status === 404) {
+                await github.rest.issues.createLabel({
+                  owner,
+                  repo,
+                  name: label,
+                  color: 'd73a4a',
+                  description: 'Security findings and reports',
+                });
+              } else {
+                throw error;
+              }
+            }
+            const openIssues = await github.paginate(github.rest.issues.listForRepo, {
+              owner,
+              repo,
+              state: 'open',
+              labels: label,
+              per_page: 100,
+            });
+            const trackingIssue = openIssues.find(
+              (issue) => !issue.pull_request && issue.body?.includes(issueMarker),
+            );
+            if (trackingIssue) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: trackingIssue.number,
+                body: `${issueMarker}\n## Weekly Trivy Scan — ${scanDate}\n\n${content}`,
+              });
+              core.info(`Added weekly scan report to open issue #${trackingIssue.number}.`);
+            } else {
+              const issue = await github.rest.issues.create({
+                owner,
+                repo,
+                title: `Security: Trivy scan ${scanDate}`,
+                body: `${issueMarker}\n${content}`,
+                labels: [label],
+              });
+              core.info(`Created security issue #${issue.data.number}.`);
+            }
+
+      - name: Publish Trivy report to workflow summary
+        if: always()
+        run: |
+          if [[ -s trivy-report.md ]]; then
+            cat trivy-report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-weekly-report
+          path: trivy-report.md
+          if-no-files-found: ignore
+          retention-days: 30

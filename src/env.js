@@ -11,14 +11,21 @@ export const env = createEnv({
     NODE_ENV: z.enum(['development', 'test', 'production']),
     BETTER_AUTH_SECRET:
       process.env.NODE_ENV === 'production'
-        ? z.string().min(1)
-        : z.string().min(1).optional(),
+        ? z.string().min(32)
+        : z.string().min(32).optional(),
     BETTER_AUTH_URL: z.preprocess(
-      // This makes Vercel deployments not fail if you don't set BETTER_AUTH_URL
-      // Since NextAuth.js automatically uses the VERCEL_URL if present.
-      (str) => process.env.VERCEL_PROJECT_PRODUCTION_URL ?? str,
-      // VERCEL_URL doesn't include `https` so it cant be validated as a URL
-      process.env.VERCEL ? z.string().min(1) : z.url(),
+      // On Vercel deployments prefer the stable production URL, adding the
+      // protocol because Vercel exposes hosts without it.
+      (str) => {
+        const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+        if (!vercelUrl) {
+          return str;
+        }
+        return vercelUrl.startsWith('http')
+          ? vercelUrl
+          : `https://${vercelUrl}`;
+      },
+      z.url(),
     ),
     // Add `.min(1) on ID and SECRET if you want to make sure they're not empty
     GITHUB_CLIENT_ID: z.string().min(1),
