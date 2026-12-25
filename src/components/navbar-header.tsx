@@ -136,7 +136,7 @@ export default function NavbarHeader() {
         <Container>
           {topics?.map((topic) => (
             <div key={topic.id}>
-              <Group mb="sm" mt="sm" position="apart">
+              <Group mb="sm" mt="sm" justify="space-between">
                 {editingTopicId === topic.id ? (
                   <>
                     <Input
@@ -177,7 +177,7 @@ export default function NavbarHeader() {
           ))}
         </Container>
       </Modal>
-      <Group position="apart">
+      <Group justify="space-between">
         <Text>Select a Topic:</Text>
         <Text fz={12}>{topicsCount} Topics</Text>
       </Group>

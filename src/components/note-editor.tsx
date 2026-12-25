@@ -11,17 +11,15 @@ import {
   Stack,
   Tabs,
   Text,
-  useMantineColorScheme,
+  useComputedColorScheme,
 } from '@mantine/core';
-import { Link, RichTextEditor } from '@mantine/tiptap';
+import { RichTextEditor } from '@mantine/tiptap';
 import { IconMarkdown, IconNotes } from '@tabler/icons-react';
-import { Color } from '@tiptap/extension-color';
 import Highlight from '@tiptap/extension-highlight';
 import TextAlign from '@tiptap/extension-text-align';
-import TextStyle from '@tiptap/extension-text-style';
-import Underline from '@tiptap/extension-underline';
+import { Color, TextStyle } from '@tiptap/extension-text-style';
 import { useEditor } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
+import { StarterKit } from '@tiptap/starter-kit';
 import CodeMirror from '@uiw/react-codemirror';
 import { useState } from 'react';
 
@@ -42,13 +40,12 @@ export default function NoteEditor({
 
   const { createNote, sessionData } = useHelpers();
 
-  const { colorScheme } = useMantineColorScheme();
+  const colorScheme = useComputedColorScheme('light');
 
   const editor = useEditor({
+    immediatelyRender: false,
     extensions: [
       StarterKit,
-      Underline,
-      Link,
       Highlight,
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       TextStyle,
@@ -61,8 +58,8 @@ export default function NoteEditor({
   });
 
   return (
-    <Stack spacing="md">
-      <Text size="lg" weight={700}>
+    <Stack gap="md">
+      <Text size="lg" fw={700}>
         Selected Topic:{' '}
         <Mark>{selectedTopic?.title ?? 'Select a topic to create a note'}</Mark>
       </Text>
@@ -82,10 +79,13 @@ export default function NoteEditor({
       />
       <Tabs color="teal" defaultValue="richtext">
         <Tabs.List grow>
-          <Tabs.Tab value="richtext" icon={<IconNotes size="0.8rem" />}>
+          <Tabs.Tab value="richtext" leftSection={<IconNotes size="0.8rem" />}>
             Text Editor
           </Tabs.Tab>
-          <Tabs.Tab value="markdown" icon={<IconMarkdown size="0.8rem" />}>
+          <Tabs.Tab
+            value="markdown"
+            leftSection={<IconMarkdown size="0.8rem" />}
+          >
             Markdown Editor
           </Tabs.Tab>
         </Tabs.List>
@@ -173,7 +173,7 @@ export default function NoteEditor({
           <Button
             color="green"
             radius="lg"
-            uppercase
+            tt="uppercase"
             variant="filled"
             size="md"
             onClick={() => {

@@ -1,11 +1,6 @@
+import type { Components } from 'react-markdown';
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/cjs/styles/prism';
-
-type MarkdownConfProps = {
-  inline: boolean;
-  className: string;
-  children: React.ReactNode;
-};
 
 export const pickColors = [
   '#25262b',
@@ -24,19 +19,17 @@ export const pickColors = [
   '#fd7e14',
 ];
 
-export const markdownConf: object = {
-  code({ inline, className, children, ...props }: MarkdownConfProps) {
+export const markdownConf: Components = {
+  code({ children, className, node: _node, style: _style, ...props }) {
     const match = /language-(\w+)/.exec(className || '');
-    return !inline && match ? (
-      <SyntaxHighlighter
-        style={oneDark}
-        PreTag="div"
-        language={match[1]}
-        children={String(children).replace(/\n$/, '')}
-        {...props}
-      />
+    const language = match?.[1];
+
+    return language ? (
+      <SyntaxHighlighter style={oneDark} PreTag="div" language={language}>
+        {String(children).replace(/\n$/, '')}
+      </SyntaxHighlighter>
     ) : (
-      <code className={className ? className : ''} {...props}>
+      <code className={className ? className : ''} style={_style} {...props}>
         {children}
       </code>
     );

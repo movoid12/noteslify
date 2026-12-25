@@ -36,10 +36,10 @@ export default function NotePage() {
         <link rel="icon" href="/favicon.ico" />
       </Head>
       <PageLayout>
-        <Group position="apart" mb="md">
+        <Group justify="space-between" mb="md">
           <BackButton />
           <Title order={2}>{noteMeta}</Title>
-          <Title color="yellow" order={5}>
+          <Title c="yellow" order={5}>
             Topic: {topicMeta}
           </Title>
         </Group>

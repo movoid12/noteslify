@@ -16,19 +16,18 @@ export default function AppNavbar() {
       {topics?.map((topic) => (
         <Paper
           withBorder
-          bg={selectedTopic?.id === topic.id ? '#fa932d5b' : ''}
+          bg={selectedTopic?.id === topic.id ? '#fa932d5b' : undefined}
           onClick={(evt: React.MouseEvent) => {
             evt.preventDefault();
             setSelectedTopic(topic);
           }}
-          py="md"
+          p="xl"
           key={topic.id}
-          sx={(theme) => ({
-            padding: theme.spacing.xl,
-            borderRadius: theme.radius.lg,
+          style={{
+            borderRadius: 'var(--mantine-radius-lg)',
             textAlign: 'center',
             cursor: 'pointer',
-          })}
+          }}
         >
           <Text>{topic.title}</Text>
         </Paper>

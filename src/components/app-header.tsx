@@ -7,6 +7,7 @@ import {
   Group,
   Indicator,
   Text,
+  useComputedColorScheme,
   useMantineColorScheme,
 } from '@mantine/core';
 import { useNetwork } from '@mantine/hooks';
@@ -16,7 +17,8 @@ import { signIn, signOut } from '~/lib/clients';
 
 export default function AppHeader() {
   // * color theme
-  const { colorScheme, toggleColorScheme } = useMantineColorScheme();
+  const { toggleColorScheme } = useMantineColorScheme();
+  const colorScheme = useComputedColorScheme('light');
   const isDarkScheme = colorScheme === 'dark';
 
   // * session data

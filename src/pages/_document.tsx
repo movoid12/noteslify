@@ -1,15 +1,13 @@
-import { createGetInitialProps } from '@mantine/next';
+import { ColorSchemeScript, mantineHtmlProps } from '@mantine/core';
 import Document, { Head, Html, Main, NextScript } from 'next/document';
 
-const getInitialProps = createGetInitialProps();
-
 export default class _Document extends Document {
-  static getInitialProps = getInitialProps;
-
   render() {
     return (
-      <Html>
-        <Head />
+      <Html lang="en" {...mantineHtmlProps}>
+        <Head>
+          <ColorSchemeScript defaultColorScheme="auto" />
+        </Head>
         <body>
           <Main />
           <NextScript />

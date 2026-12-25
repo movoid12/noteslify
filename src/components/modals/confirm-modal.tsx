@@ -20,17 +20,17 @@ export default function ConfirmModal({
       opened={isOpen}
       onClose={onClose}
       title={title}
-      size="m"
+      size="md"
       centered
       radius="md"
       padding="xl"
       zIndex={9999}
     >
       <Stack>
-        <Group position="center">
+        <Group justify="center">
           <Text>{message}</Text>
         </Group>
-        <Group spacing="xl" grow>
+        <Group gap="xl" grow>
           <Button onClick={confirmAction} color="red">
             Yes
           </Button>

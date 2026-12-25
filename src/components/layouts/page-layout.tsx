@@ -1,11 +1,8 @@
 import {
   AppShell,
   Burger,
-  Footer,
-  Header,
-  MediaQuery,
-  Navbar,
   ScrollArea,
+  useComputedColorScheme,
   useMantineTheme,
 } from '@mantine/core';
 import type React from 'react';
@@ -23,71 +20,69 @@ export default function PageLayout({
   withNavbar?: boolean;
 }) {
   const theme = useMantineTheme();
+  const colorScheme = useComputedColorScheme('light');
 
   const [opened, setOpened] = useState(false);
 
   return (
     <main>
       <AppShell
-        styles={{
-          main: {
+        header={{ height: { base: 50, md: 70 } }}
+        navbar={
+          withNavbar
+            ? {
+                width: { sm: 200, lg: 300 },
+                breakpoint: 'sm',
+                collapsed: { mobile: !opened },
+              }
+            : undefined
+        }
+        footer={{ height: 60 }}
+        padding="md"
+      >
+        <AppShell.Header>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              height: '100%',
+              justifyContent: 'space-between',
+            }}
+          >
+            {withNavbar && (
+              <Burger
+                opened={opened}
+                onClick={() => setOpened((o) => !o)}
+                size="sm"
+                color={theme.colors.gray[6]}
+                hiddenFrom="sm"
+                mr="xl"
+              />
+            )}
+            <AppHeader />
+          </div>
+        </AppShell.Header>
+        {withNavbar && (
+          <AppShell.Navbar p="md">
+            <AppShell.Section>
+              <NavbarHeader />
+            </AppShell.Section>
+            <AppShell.Section grow component={ScrollArea} mx="-xs" px="xs">
+              <AppNavbar />
+            </AppShell.Section>
+          </AppShell.Navbar>
+        )}
+        <AppShell.Footer p="md">Application footer</AppShell.Footer>
+        <AppShell.Main
+          style={{
             background:
-              theme.colorScheme === 'dark'
+              colorScheme === 'dark'
                 ? theme.colors.dark[8]
                 : theme.colors.gray[0],
-          },
-        }}
-        navbarOffsetBreakpoint="sm"
-        asideOffsetBreakpoint="sm"
-        navbar={
-          <div>
-            {withNavbar && (
-              <Navbar
-                p="md"
-                hiddenBreakpoint="sm"
-                hidden={!opened}
-                width={{ sm: 200, lg: 300 }}
-              >
-                <Navbar.Section>
-                  <NavbarHeader />
-                </Navbar.Section>
-                <Navbar.Section grow component={ScrollArea} mx="-xs" px="xs">
-                  <AppNavbar />
-                </Navbar.Section>
-              </Navbar>
-            )}
-          </div>
-        }
-        footer={
-          <Footer height={60} p="md">
-            Application footer
-          </Footer>
-        }
-        header={
-          <Header height={{ base: 50, md: 70 }} p="md">
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                height: '100%',
-                justifyContent: 'space-between',
-              }}
-            >
-              <MediaQuery largerThan="sm" styles={{ display: 'none' }}>
-                <Burger
-                  opened={opened}
-                  onClick={() => setOpened((o) => !o)}
-                  size="sm"
-                  color={theme.colors.gray[6]}
-                  mr="xl"
-                />
-              </MediaQuery>
-              <AppHeader />
-            </div>
-          </Header>
-        }
-      >
-        {children}
+          }}
+        >
+          {children}
+        </AppShell.Main>
       </AppShell>
     </main>
   );

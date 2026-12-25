@@ -100,7 +100,7 @@ export default function NoteCard() {
       {/* // Prefer using an optional chain expression instead, as it's more concise and easier to read. */}
       {notes && notes.length === 0 ? (
         <Center>
-          <Title order={4} color="dimmed">
+          <Title order={4} c="dimmed">
             No notes yet
           </Title>
         </Center>
@@ -113,7 +113,7 @@ export default function NoteCard() {
           withBorder
           p="md"
         >
-          <Group position="apart">
+          <Group justify="space-between">
             <Title order={3} m="md">
               {note.title}
             </Title>
@@ -126,7 +126,7 @@ export default function NoteCard() {
               Open note
             </Button>
           </Group>
-          <Group position="apart">
+          <Group justify="space-between">
             <Tooltip
               position="bottom-end"
               color="blue"
