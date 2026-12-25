@@ -1,6 +1,5 @@
 import { AppShell } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { useRouter } from 'next/router';
 import { type ReactNode, useEffect } from 'react';
 import AppHeader from '~/components/app-header';
 import AppSidebar from '~/components/app-sidebar';
@@ -15,12 +14,11 @@ export default function AppLayout({
   withNavbar?: boolean;
 }) {
   const [opened, { toggle, close }] = useDisclosure(false);
-  const router = useRouter();
 
   // Close the mobile navigation after navigating to a new route/query.
   useEffect(() => {
     close();
-  }, [router.asPath, close]);
+  }, [close]);
 
   useEffect(() => {
     if (!opened) {
