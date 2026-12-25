@@ -77,9 +77,9 @@
   },
   "pnpm": {
     "overrides": {
-      "postcss": "8.5.18",
-      "prosemirror-view": "1.42.3",
-      "sharp": "0.35.5"
+      "postcss": "8.5.35",
+      "prosemirror-view": "1.45.0",
+      "sharp": "0.35.6"
     }
   }
 }
