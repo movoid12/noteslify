@@ -1,0 +1,70 @@
+name: Release Train
+
+on:
+  schedule:
+    # End of day in Berlin; avoid the top of the hour because GitHub can delay scheduled runs.
+    - cron: "15 18 * * *"
+      timezone: "Europe/Berlin"
+  workflow_dispatch:
+
+concurrency:
+  group: release-train
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  merge-release-pr:
+    name: Merge Release Please PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_PLEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_PLEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Enable squash auto-merge for Release Please PR
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          mapfile -t prs < <(
+            gh pr list \
+              --state open \
+              --limit 100 \
+              --json number,isDraft,headRefName,labels,autoMergeRequest \
+              --jq '
+                .[]
+                | select(.isDraft == false)
+                | select(.headRefName | startswith("release-please--"))
+                | select(([.labels[].name] | index("autorelease: pending")) != null)
+                | select(([.labels[].name] | index("release-hold")) == null)
+                | "\(.number)\t\(.autoMergeRequest.mergeMethod // "none")"
+              '
+          )
+
+          if (( ${#prs[@]} == 0 )); then
+            echo "No eligible Release Please PR found. Nothing to do."
+            exit 0
+          fi
+
+          for entry in "${prs[@]}"; do
+            pr="${entry%%$'\t'*}"
+            method="${entry#*$'\t'}"
+
+            if [[ "$method" != "none" ]]; then
+              echo "Release Please PR #${pr} already has auto-merge (${method}) enabled; skipping."
+              continue
+            fi
+
+            echo "Enabling squash auto-merge for Release Please PR #${pr}."
+            gh pr merge "$pr" --auto --squash
+          done

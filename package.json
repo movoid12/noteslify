@@ -16,7 +16,6 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "release": "semantic-release",
     "lint": "biome lint",
     "lint:fix": "biome lint --write .",
     "start": "next start",
