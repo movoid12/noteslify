@@ -6,12 +6,14 @@ import {
   Alert,
   Button,
   Group,
+  Input,
+  Modal,
   NativeSelect,
-  Paper,
   Tabs,
   TextInput,
   useComputedColorScheme,
 } from '@mantine/core';
+import { isNotEmpty, isNotEmptyHTML, useForm } from '@mantine/form';
 import { RichTextEditor } from '@mantine/tiptap';
 import {
   IconAlertTriangle,
@@ -26,7 +28,7 @@ import { Color, TextStyle } from '@tiptap/extension-text-style';
 import { useEditor } from '@tiptap/react';
 import { StarterKit } from '@tiptap/starter-kit';
 import CodeMirror from '@uiw/react-codemirror';
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useNoteActions } from '~/hooks/use-notes';
 import type { Topic } from '~/types/workspace';
 import { pickColors } from '~/utils/markdown-config';
@@ -34,16 +36,29 @@ import classes from './note-editor.module.css';
 
 type EditorMode = 'richtext' | 'markdown';
 
-type EditorErrors = {
-  title?: string;
-  content?: string;
-  topic?: string;
+type NoteFormValues = {
+  title: string;
+  topicId: string;
+  content: string;
 };
 
+const NOTE_FORM_NAME = 'note-editor';
+
+function getDefaultTopicId(topics: Topic[], selectedTopicId?: string | null) {
+  if (selectedTopicId && topics.some((topic) => topic.id === selectedTopicId)) {
+    return selectedTopicId;
+  }
+  return topics[0]?.id ?? '';
+}
+
 export default function NoteEditor({
+  opened,
+  onClose,
   topics,
   selectedTopicId,
 }: {
+  opened: boolean;
+  onClose: () => void;
   topics: Topic[];
   selectedTopicId?: string | null;
 }) {
@@ -51,22 +66,25 @@ export default function NoteEditor({
   const colorScheme = useComputedColorScheme('light');
   const contentErrorId = useId();
 
-  const [title, setTitle] = useState('');
-  const [noteContent, setNoteContent] = useState('');
+  const [content, setContent] = useState('');
   const [mode, setMode] = useState<EditorMode>('richtext');
-  const [topicId, setTopicId] = useState(
-    () => selectedTopicId ?? topics[0]?.id ?? '',
-  );
-  const [errors, setErrors] = useState<EditorErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [savedMessage, setSavedMessage] = useState<string | null>(null);
-  const titleRef = useRef<HTMLInputElement>(null);
 
-  // Follow the topic selected in the sidebar while keeping the composer usable
-  // when the editor changes topic manually.
-  useEffect(() => {
-    setTopicId(selectedTopicId ?? topics[0]?.id ?? '');
-  }, [selectedTopicId, topics]);
+  const form = useForm<NoteFormValues>({
+    name: NOTE_FORM_NAME,
+    initialValues: {
+      title: '',
+      topicId: getDefaultTopicId(topics, selectedTopicId),
+      content: '',
+    },
+    validate: {
+      title: isNotEmpty('Enter a note title.'),
+      topicId: isNotEmpty('Choose a topic for this note.'),
+      content: isNotEmptyHTML('Write something in your note.'),
+    },
+  });
+
+  const isSubmitting = form.submitting || createNote.isPending;
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -77,20 +95,37 @@ export default function NoteEditor({
       TextStyle,
       Color,
     ],
-    content: noteContent,
+    content,
     editorProps: {
       attributes: {
         'aria-label': 'Note content',
       },
     },
     onUpdate: ({ editor: currentEditor }) => {
-      setNoteContent(currentEditor.getHTML());
-      setErrors((current) =>
-        current.content ? { ...current, content: undefined } : current,
-      );
-      setSavedMessage(null);
+      const html = currentEditor.getHTML();
+      setContent(html);
+      form.setFieldValue('content', html);
     },
   });
+
+  // Start every open with a fresh form and the current topic preselected.
+  useEffect(() => {
+    if (!opened) {
+      return;
+    }
+
+    form.setValues({
+      title: '',
+      topicId: getDefaultTopicId(topics, selectedTopicId),
+      content: '',
+    });
+    form.clearErrors();
+    form.resetTouched();
+    setContent('');
+    setMode('richtext');
+    setSubmitError(null);
+    editor?.commands.clearContent(false);
+  }, [opened, editor]);
 
   useEffect(() => {
     if (!editor) {
@@ -98,105 +133,82 @@ export default function NoteEditor({
     }
 
     const dom = editor.view.dom;
-    if (errors.content) {
+    if (form.errors.content) {
       dom.setAttribute('aria-invalid', 'true');
       dom.setAttribute('aria-describedby', contentErrorId);
     } else {
       dom.removeAttribute('aria-invalid');
       dom.removeAttribute('aria-describedby');
     }
-  }, [editor, errors.content, contentErrorId]);
+  }, [editor, form.errors.content, contentErrorId]);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setSubmitError(null);
-    setSavedMessage(null);
-
-    const trimmedTitle = title.trim();
-    const trimmedContent = noteContent.trim();
-    const nextErrors: EditorErrors = {};
-
-    if (!trimmedTitle) {
-      nextErrors.title = 'Enter a note title.';
-    }
-    if (!trimmedContent) {
-      nextErrors.content = 'Write something in your note.';
-    }
-    if (!(topicId && topics.some((topic) => topic.id === topicId))) {
-      nextErrors.topic = 'Choose a topic for this note.';
-    }
-
-    setErrors(nextErrors);
-
-    if (Object.keys(nextErrors).length > 0) {
-      if (nextErrors.title) {
-        titleRef.current?.focus();
-      } else if (nextErrors.content) {
-        editor?.commands.focus();
-      }
+  const handleClose = () => {
+    if (isSubmitting) {
       return;
     }
-
-    createNote.mutate(
-      {
-        topicId,
-        title: trimmedTitle,
-        content: trimmedContent,
-      },
-      {
-        onSuccess: (created) => {
-          setTitle('');
-          setNoteContent('');
-          setErrors({});
-          editor?.commands.clearContent(true);
-          setSavedMessage(
-            created?.topicTitle
-              ? `Saved to ${created.topicTitle}.`
-              : 'Note saved.',
-          );
-        },
-        onError: (error) => {
-          setSubmitError(
-            error.message || 'Could not save the note. Please try again.',
-          );
-        },
-      },
-    );
+    onClose();
   };
 
   const handleClear = () => {
-    setTitle('');
-    setNoteContent('');
-    setErrors({});
+    form.setFieldValue('title', '');
+    form.setFieldValue('content', '');
+    form.clearErrors();
+    form.resetTouched();
+    setContent('');
     setSubmitError(null);
-    setSavedMessage(null);
-    editor?.commands.clearContent(true);
-    titleRef.current?.focus();
+    editor?.commands.clearContent(false);
+    form.focusInput('title');
   };
 
+  const handleSubmit = form.onSubmit(
+    async (values) => {
+      setSubmitError(null);
+
+      try {
+        await createNote.mutateAsync({
+          topicId: values.topicId,
+          title: values.title.trim(),
+          content: values.content.trim(),
+        });
+        onClose();
+      } catch (error) {
+        setSubmitError(
+          error instanceof Error && error.message
+            ? error.message
+            : 'Could not save the note. Please try again.',
+        );
+      }
+    },
+    (errors) => {
+      const [firstInvalidField] = Object.keys(errors);
+      if (firstInvalidField) {
+        form.focusInput(firstInvalidField);
+      }
+    },
+  );
+
   return (
-    <Paper
-      id="new-note"
-      className={classes.composer}
-      withBorder={false}
-      aria-labelledby="new-note-title"
-    >
-      <div className={classes.header}>
+    <Modal
+      opened={opened}
+      onClose={handleClose}
+      size="xl"
+      closeOnClickOutside={!isSubmitting}
+      closeOnEscape={!isSubmitting}
+      withCloseButton={!isSubmitting}
+      title={
         <div className={classes.headerMain}>
           <span className={classes.headerIcon} aria-hidden="true">
             <IconWriting size={18} />
           </span>
           <div>
-            <h2 id="new-note-title" className={classes.title}>
-              New note
-            </h2>
+            <h2 className={classes.title}>New note</h2>
             <p className={classes.subtitle}>
               Capture an idea now. You can always come back and refine it.
             </p>
           </div>
         </div>
-      </div>
-
+      }
+    >
       <form className={classes.form} onSubmit={handleSubmit} noValidate>
         {submitError ? (
           <Alert
@@ -211,51 +223,40 @@ export default function NoteEditor({
         ) : null}
 
         <TextInput
-          ref={titleRef}
+          {...form.getInputProps('title')}
           label="Title"
           placeholder="Give your note a short, clear title"
-          value={title}
-          onChange={(event) => {
-            setTitle(event.currentTarget.value);
-            if (errors.title) {
-              setErrors((current) => ({ ...current, title: undefined }));
-            }
-            setSavedMessage(null);
-            setSubmitError(null);
-          }}
-          error={errors.title}
-          maxLength={200}
+          withAsterisk
           required
+          maxLength={200}
           autoComplete="off"
+          data-autofocus
           className={classes.titleInput}
-          id="note-title"
         />
 
         <NativeSelect
+          {...form.getInputProps('topicId')}
           label="Topic"
           description="Choose where this note will live."
           data={topics.map((topic) => ({
             value: topic.id,
             label: topic.title,
           }))}
-          value={topicId}
-          onChange={(event) => {
-            setTopicId(event.currentTarget.value);
-            if (errors.topic) {
-              setErrors((current) => ({ ...current, topic: undefined }));
-            }
-            setSubmitError(null);
-          }}
-          error={errors.topic}
+          withAsterisk
           required
           className={classes.select}
         />
 
         <div>
           <div className={classes.contentLabelRow}>
-            <span id="note-content-label" className={classes.contentLabel}>
+            <Input.Label
+              id="note-content-label"
+              labelElement="div"
+              required
+              className={classes.contentLabel}
+            >
               Content
-            </span>
+            </Input.Label>
           </div>
           <Tabs
             value={mode}
@@ -320,15 +321,21 @@ export default function NoteEditor({
                     <RichTextEditor.AlignRight />
                   </RichTextEditor.ControlsGroup>
                 </RichTextEditor.Toolbar>
-                <RichTextEditor.Content className={classes.content} />
+                <RichTextEditor.Content
+                  data-path={`${NOTE_FORM_NAME}-content`}
+                  className={classes.content}
+                />
               </RichTextEditor>
             </Tabs.Panel>
 
             <Tabs.Panel value="markdown">
-              <div className={classes.codeMirror}>
+              <div
+                className={classes.codeMirror}
+                data-path={`${NOTE_FORM_NAME}-content`}
+              >
                 <CodeMirror
-                  value={noteContent}
-                  editable
+                  value={content}
+                  editable={!isSubmitting}
                   theme={colorScheme === 'dark' ? 'dark' : 'light'}
                   width="100%"
                   height="300px"
@@ -349,54 +356,38 @@ export default function NoteEditor({
                     }),
                   ]}
                   onChange={(value: string) => {
-                    setNoteContent(value);
-                    if (errors.content) {
-                      setErrors((current) => ({
-                        ...current,
-                        content: undefined,
-                      }));
-                    }
-                    setSavedMessage(null);
-                    setSubmitError(null);
+                    setContent(value);
+                    form.setFieldValue('content', value);
                   }}
                   placeholder="Write your markdown here..."
                 />
               </div>
             </Tabs.Panel>
           </Tabs>
-          {errors.content ? (
-            <p id={contentErrorId} className={classes.fieldError} role="alert">
-              {errors.content}
-            </p>
+          {form.errors.content ? (
+            <Input.Error id={contentErrorId} role="alert" mt={6}>
+              {form.errors.content}
+            </Input.Error>
           ) : null}
         </div>
 
         <div className={classes.actions}>
-          <div>
-            {savedMessage ? (
-              <p className={classes.savedMessage} role="status">
-                <IconCheck size={15} aria-hidden="true" />
-                {savedMessage}
-              </p>
-            ) : (
-              <p className={classes.hint}>
-                Rich text and Markdown share the same note.
-              </p>
-            )}
-          </div>
+          <p className={classes.hint}>
+            Rich text and Markdown share the same note.
+          </p>
           <Group gap="sm" className={classes.actionsRight}>
             <Button
               type="button"
               variant="default"
               onClick={handleClear}
-              disabled={createNote.isPending}
+              disabled={isSubmitting}
             >
               Clear
             </Button>
             <Button
               type="submit"
               leftSection={<IconCheck size={16} />}
-              loading={createNote.isPending}
+              loading={isSubmitting}
               className={classes.saveButton}
             >
               Save note
@@ -404,6 +395,6 @@ export default function NoteEditor({
           </Group>
         </div>
       </form>
-    </Paper>
+    </Modal>
   );
 }

@@ -37,7 +37,7 @@
   line-height: 1.55;
 }
 
-.newNoteLink {
+.newNoteButton {
   flex: 0 0 auto;
 }
 
@@ -199,7 +199,7 @@
 }
 
 @media (pointer: coarse) {
-  .newNoteLink {
+  .newNoteButton {
     min-height: 44px;
   }
 }

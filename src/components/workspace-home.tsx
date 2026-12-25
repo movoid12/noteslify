@@ -1,6 +1,7 @@
 'use client';
 
 import { ActionIcon, Button, Paper, Skeleton, TextInput } from '@mantine/core';
+import { useDisclosure } from '@mantine/hooks';
 import { IconFolder, IconPlus, IconSearch, IconX } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -35,6 +36,8 @@ export default function WorkspaceHome({
   const notes = notesQuery.data ?? [];
 
   const [search, setSearch] = useState('');
+  const [noteModalOpened, { open: openNoteModal, close: closeNoteModal }] =
+    useDisclosure(false);
   const deferredSearch = useDeferredValue(search);
   const normalizedSearch = deferredSearch.trim().toLowerCase();
   const hasSearch = normalizedSearch.length > 0;
@@ -72,7 +75,7 @@ export default function WorkspaceHome({
     ? `No notes match “${deferredSearch.trim()}”. Try a different word or clear the search.`
     : selectedTopic
       ? 'Write a note and it will appear here, filed under this topic.'
-      : 'Capture a thought above and it will show up here for quick access.';
+      : 'Start a new note and it will show up here for quick access.';
 
   const emptyAction = hasSearch ? (
     <Button variant="default" size="sm" onClick={() => setSearch('')}>
@@ -80,11 +83,10 @@ export default function WorkspaceHome({
     </Button>
   ) : topics.length > 0 ? (
     <Button
-      component="a"
-      href="#new-note"
       variant="default"
       size="sm"
       leftSection={<IconPlus size={15} />}
+      onClick={openNoteModal}
     >
       Write a note
     </Button>
@@ -106,11 +108,9 @@ export default function WorkspaceHome({
         </div>
         {topics.length > 0 ? (
           <Button
-            component="a"
-            href="#new-note"
-            variant="default"
             leftSection={<IconPlus size={16} />}
-            className={classes.newNoteLink}
+            onClick={openNoteModal}
+            className={classes.newNoteButton}
           >
             New note
           </Button>
@@ -151,12 +151,14 @@ export default function WorkspaceHome({
         </div>
       </section>
 
-      <div className={classes.composerRegion}>
-        {topicsPending && topics.length === 0 ? (
+      {topicsPending && topics.length === 0 ? (
+        <div className={classes.composerRegion}>
           <Paper className={classes.composerPlaceholder} withBorder={false}>
-            <Skeleton height={280} radius="md" />
+            <Skeleton height={96} radius="md" />
           </Paper>
-        ) : topics.length === 0 ? (
+        </div>
+      ) : topics.length === 0 ? (
+        <div className={classes.composerRegion}>
           <Paper className={classes.emptyComposer} withBorder={false}>
             <span className={classes.emptyComposerIcon} aria-hidden="true">
               <IconFolder size={19} />
@@ -171,13 +173,8 @@ export default function WorkspaceHome({
               </p>
             </div>
           </Paper>
-        ) : (
-          <NoteEditor
-            topics={topics}
-            selectedTopicId={selectedTopic?.id ?? selectedTopicId}
-          />
-        )}
-      </div>
+        </div>
+      ) : null}
 
       <section className={classes.notesSection} aria-labelledby="notes-heading">
         <div className={classes.notesHeader}>
@@ -226,6 +223,13 @@ export default function WorkspaceHome({
           emptyAction={emptyAction}
         />
       </section>
+
+      <NoteEditor
+        opened={noteModalOpened}
+        onClose={closeNoteModal}
+        topics={topics}
+        selectedTopicId={selectedTopic?.id ?? selectedTopicId}
+      />
     </div>
   );
 }

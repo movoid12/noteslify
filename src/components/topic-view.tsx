@@ -1,17 +1,28 @@
 'use client';
 
 import { Button } from '@mantine/core';
-import { IconAlertTriangle, IconArrowLeft } from '@tabler/icons-react';
+import { useDisclosure } from '@mantine/hooks';
+import {
+  IconAlertTriangle,
+  IconArrowLeft,
+  IconPlus,
+} from '@tabler/icons-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import NoteEditor from '~/components/note-editor';
 import NoteList from '~/components/note-list';
 import { useNotes } from '~/hooks/use-notes';
+import { useTopics } from '~/hooks/use-topics';
 import type { Topic } from '~/types/workspace';
 import classes from './topic-view.module.css';
 
 export default function TopicView({ topic }: { topic: Topic }) {
   const notesQuery = useNotes(topic.id);
   const notes = notesQuery.data ?? [];
+  const { data: topicsData } = useTopics();
+  const availableTopics = topicsData?.length ? topicsData : [topic];
+  const [noteModalOpened, { open: openNoteModal, close: closeNoteModal }] =
+    useDisclosure(false);
   const workspaceHref = `/?topic=${encodeURIComponent(topic.id)}`;
 
   return (
@@ -48,19 +59,26 @@ export default function TopicView({ topic }: { topic: Topic }) {
           errorMessage={notesQuery.error?.message}
           onRetry={() => void notesQuery.refetch()}
           emptyTitle={`No notes in ${topic.title} yet`}
-          emptyText="Add a note from the workspace and choose this topic."
+          emptyText="Write a note and it will appear here, filed under this topic."
           emptyAction={
             <Button
-              component={Link}
-              href={`${workspaceHref}#new-note`}
               variant="default"
               size="sm"
+              leftSection={<IconPlus size={15} />}
+              onClick={openNoteModal}
             >
               Write a note
             </Button>
           }
         />
       </section>
+
+      <NoteEditor
+        opened={noteModalOpened}
+        onClose={closeNoteModal}
+        topics={availableTopics}
+        selectedTopicId={topic.id}
+      />
     </div>
   );
 }

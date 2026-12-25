@@ -23,6 +23,7 @@
     "@codemirror/language-data": "6.5.2",
     "@codemirror/view": "6.44.5",
     "@mantine/core": "10.0.0-alpha.1",
+    "@mantine/form": "10.0.0-alpha.1",
     "@mantine/hooks": "10.0.0-alpha.1",
     "@mantine/tiptap": "10.0.0-alpha.1",
     "@neondatabase/serverless": "1.2.2",
