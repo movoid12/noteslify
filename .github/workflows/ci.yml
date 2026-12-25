@@ -48,7 +48,7 @@ jobs:
         run: pnpm audit --audit-level high
 
       - name: Run lint check and format check ✅
-        run: biome ci
+        run: pnpm check:ci
 
       - name: Run type check ✅
         run: pnpm typecheck
