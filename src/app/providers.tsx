@@ -1,24 +1,13 @@
-import '@mantine/core/styles.css';
-import '@mantine/tiptap/styles.css';
-import '~/styles/globals.css';
+'use client';
 
 import { MantineProvider } from '@mantine/core';
-import {
-  type DehydratedState,
-  HydrationBoundary,
-  QueryClientProvider,
-} from '@tanstack/react-query';
-import type { AppType } from 'next/app';
-import { NuqsAdapter } from 'nuqs/adapters/next/pages';
-import { useState } from 'react';
-import type { Session } from '~/lib/clients';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { NuqsAdapter } from 'nuqs/adapters/next/app';
+import { type ReactNode, useState } from 'react';
 import { cssVariablesResolver, theme } from '~/theme';
 import { makeQueryClient, makeTrpcClient, TRPCProvider } from '~/utils/api';
 
-const MyApp: AppType<{
-  session: Session | null;
-  trpcState?: DehydratedState;
-}> = ({ Component, pageProps }) => {
+export default function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(makeQueryClient);
   const [trpcClient] = useState(makeTrpcClient);
 
@@ -32,15 +21,11 @@ const MyApp: AppType<{
         >
           <QueryClientProvider client={queryClient}>
             <TRPCProvider trpcClient={trpcClient} queryClient={queryClient}>
-              <HydrationBoundary state={pageProps.trpcState}>
-                <Component {...pageProps} />
-              </HydrationBoundary>
+              {children}
             </TRPCProvider>
           </QueryClientProvider>
         </MantineProvider>
       </div>
     </NuqsAdapter>
   );
-};
-
-export default MyApp;
+}

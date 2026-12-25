@@ -20,7 +20,7 @@ import {
   IconTrash,
 } from '@tabler/icons-react';
 import Link from 'next/link';
-import { useRouter } from 'next/router';
+import { useRouter } from 'next/navigation';
 import { useQueryState } from 'nuqs';
 import { type FormEvent, useState } from 'react';
 import ConfirmModal from '~/components/modals/confirm-modal';
