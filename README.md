@@ -32,3 +32,16 @@ This is a [T3 Stack](https://create.t3.gg/) project bootstrapped with `create-t3
 
 - [Vercel](https://create.t3.gg/en/deployment/vercel)
 - [Docker](https://create.t3.gg/en/deployment/docker)
+
+## Releases
+
+Releases are automated on pushes to `main` with [semantic-release](https://github.com/semantic-release/semantic-release). The workflow is configured in `.github/workflows/release.yml` and `.releaserc.json`.
+
+Commits should follow [Conventional Commits](https://www.conventionalcommits.org/):
+
+- `feat:` creates a minor release
+- `fix:` creates a patch release
+- `feat!:` or `BREAKING CHANGE:` creates a major release
+- `chore:`, `docs:`, `refactor:`, `test:`, and `ci:` do not create a release
+
+Each release updates the version in `package.json`, commits the change back to `main`, and publishes GitHub release notes.
