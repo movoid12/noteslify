@@ -1,16 +1,11 @@
-import {
-  AppShell,
-  Burger,
-  ScrollArea,
-  useComputedColorScheme,
-  useMantineTheme,
-} from '@mantine/core';
+import { AppShell, Burger, ScrollArea, useMantineTheme } from '@mantine/core';
 import type React from 'react';
 import { useState } from 'react';
 
 import AppHeader from '~/components/app-header';
 import AppNavbar from '~/components/app-navbar';
 import NavbarHeader from '../navbar-header';
+import classes from './page-layout.module.css';
 
 export default function PageLayout({
   children,
@@ -20,7 +15,6 @@ export default function PageLayout({
   withNavbar?: boolean;
 }) {
   const theme = useMantineTheme();
-  const colorScheme = useComputedColorScheme('light');
 
   const [opened, setOpened] = useState(false);
 
@@ -73,16 +67,7 @@ export default function PageLayout({
           </AppShell.Navbar>
         )}
         <AppShell.Footer p="md">Application footer</AppShell.Footer>
-        <AppShell.Main
-          style={{
-            background:
-              colorScheme === 'dark'
-                ? theme.colors.dark[8]
-                : theme.colors.gray[0],
-          }}
-        >
-          {children}
-        </AppShell.Main>
+        <AppShell.Main className={classes.main}>{children}</AppShell.Main>
       </AppShell>
     </main>
   );

@@ -1,0 +1,7 @@
+.main {
+  background-color: var(--mantine-color-gray-0);
+}
+
+:global([data-mantine-color-scheme="dark"]) .main {
+  background-color: var(--mantine-color-dark-8);
+}

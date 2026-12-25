@@ -7,7 +7,6 @@ import {
   Group,
   Indicator,
   Text,
-  useComputedColorScheme,
   useMantineColorScheme,
 } from '@mantine/core';
 import { useNetwork } from '@mantine/hooks';
@@ -18,8 +17,6 @@ import { signIn, signOut } from '~/lib/clients';
 export default function AppHeader() {
   // * color theme
   const { toggleColorScheme } = useMantineColorScheme();
-  const colorScheme = useComputedColorScheme('light');
-  const isDarkScheme = colorScheme === 'dark';
 
   // * session data
 
@@ -67,15 +64,21 @@ export default function AppHeader() {
 
       <ActionIcon
         variant="light"
-        color={isDarkScheme ? 'yellow' : 'blue'}
+        color="blue"
         onClick={() => toggleColorScheme()}
         title="Toggle color scheme"
+        lightHidden
       >
-        {isDarkScheme ? (
-          <IconSun size="1.1rem" />
-        ) : (
-          <IconMoonStars size="1.1rem" />
-        )}
+        <IconMoonStars size="1.1rem" />
+      </ActionIcon>
+      <ActionIcon
+        variant="light"
+        color="yellow"
+        onClick={() => toggleColorScheme()}
+        title="Toggle color scheme"
+        darkHidden
+      >
+        <IconSun size="1.1rem" />
       </ActionIcon>
     </>
   );
