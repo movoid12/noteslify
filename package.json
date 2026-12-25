@@ -75,12 +75,5 @@
   },
   "ct3aMetadata": {
     "initVersion": "7.13.0"
-  },
-  "pnpm": {
-    "overrides": {
-      "postcss": "8.5.35",
-      "prosemirror-view": "1.45.0",
-      "sharp": "0.35.6"
-    }
   }
 }
