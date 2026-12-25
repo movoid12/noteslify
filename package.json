@@ -71,7 +71,7 @@
     "@types/react-syntax-highlighter": "15.5.13",
     "drizzle-kit": "0.31.11",
     "typescript": "7.1.2",
-    "vitest": "^3.2.4"
+    "vitest": "5.1.2 "
   },
   "ct3aMetadata": {
     "initVersion": "7.13.0"
