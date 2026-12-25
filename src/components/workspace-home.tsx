@@ -26,7 +26,7 @@ export default function WorkspaceHome({
     ? topics.find((topic) => topic.id === selectedTopicId)
     : undefined;
 
-  // If the query string names a topic that does not exist, fall back to all
+  // If the query string names a workspace that does not exist, fall back to all
   // notes instead of leaving the view stuck on an empty result.
   const effectiveTopicId = selectedTopicId
     ? (selectedTopic?.id ?? (topicsPending ? selectedTopicId : undefined))
@@ -74,7 +74,7 @@ export default function WorkspaceHome({
   const emptyText = hasSearch
     ? `No notes match “${deferredSearch.trim()}”. Try a different word or clear the search.`
     : selectedTopic
-      ? 'Write a note and it will appear here, filed under this topic.'
+      ? 'Write a note and it will appear here, filed under this workspace.'
       : 'Start a new note and it will show up here for quick access.';
 
   const emptyAction = hasSearch ? (
@@ -125,10 +125,10 @@ export default function WorkspaceHome({
           ) : (
             <span className={classes.statValue}>{totalNotes}</span>
           )}
-          <span className={classes.statDetail}>across all topics</span>
+          <span className={classes.statDetail}>across all workspaces</span>
         </div>
         <div className={classes.stat} data-tone="butter">
-          <span className={classes.statLabel}>Topics</span>
+          <span className={classes.statLabel}>Workspaces</span>
           {topicsPending ? (
             <Skeleton height={28} width={44} radius="sm" mt={4} />
           ) : (
@@ -165,10 +165,10 @@ export default function WorkspaceHome({
             </span>
             <div>
               <h2 className={classes.emptyComposerTitle}>
-                Create a topic first
+                Create a workspace first
               </h2>
               <p className={classes.emptyComposerText}>
-                Notes live inside topics. Add your first topic from the
+                Notes live inside workspaces. Add your first workspace from the
                 navigation menu, then start writing.
               </p>
             </div>

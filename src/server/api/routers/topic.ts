@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { notes, topics } from '~/server/db/schema';
 import { createTRPCRouter, protectedProcedure } from '../trpc';
 
-const topicTitle = z.string().trim().min(1, 'Enter a topic name.').max(80);
+const topicTitle = z.string().trim().min(1, 'Enter a workspace name.').max(80);
 
 export const topicRouter = createTRPCRouter({
   getAll: protectedProcedure.query(async ({ ctx }) => {
@@ -56,7 +56,10 @@ export const topicRouter = createTRPCRouter({
         .returning();
 
       if (!updated) {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Topic not found.' });
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Workspace not found.',
+        });
       }
 
       return updated;
@@ -74,7 +77,10 @@ export const topicRouter = createTRPCRouter({
         .limit(1);
 
       if (!topic) {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Topic not found.' });
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Workspace not found.',
+        });
       }
 
       // Delete child notes first so this stays safe even without a database

@@ -38,11 +38,11 @@ export default function TopicPage() {
     <>
       <Head>
         <title>
-          {topic ? `${topic.title} — Noteslify` : 'Topic — Noteslify'}
+          {topic ? `${topic.title} — Noteslify` : 'Workspace — Noteslify'}
         </title>
         <meta
           name="description"
-          content="Browse notes by topic in Noteslify."
+          content="Browse notes by workspace in Noteslify."
         />
       </Head>
       {!mounted || isPending ? (
@@ -55,8 +55,8 @@ export default function TopicPage() {
             <WorkspaceSkeleton />
           ) : isError ? (
             <TopicPlaceholder
-              title="Couldn't load this topic"
-              text="Something went wrong while loading your topics."
+              title="Couldn't load this workspace"
+              text="Something went wrong while loading your workspaces."
             >
               <Button variant="default" onClick={() => void refetch()}>
                 Try again
@@ -66,8 +66,8 @@ export default function TopicPage() {
             <TopicView topic={topic} />
           ) : (
             <TopicPlaceholder
-              title="Topic not found"
-              text="This topic may have been deleted or it belongs to another account."
+              title="Workspace not found"
+              text="This workspace may have been deleted or it belongs to another account."
             >
               <Button component={Link} href="/" variant="default">
                 Back to workspace

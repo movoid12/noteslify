@@ -43,11 +43,11 @@ export default function TopicView({ topic }: { topic: Topic }) {
       </div>
 
       <header>
-        <p className={classes.kicker}>Topic</p>
+        <p className={classes.kicker}>Workspace</p>
         <h1 className={classes.title}>{topic.title}</h1>
         <p className={classes.subtitle}>
           {topic.noteCount} {topic.noteCount === 1 ? 'note' : 'notes'} in this
-          topic.
+          workspace.
         </p>
       </header>
 
@@ -59,7 +59,7 @@ export default function TopicView({ topic }: { topic: Topic }) {
           errorMessage={notesQuery.error?.message}
           onRetry={() => void notesQuery.refetch()}
           emptyTitle={`No notes in ${topic.title} yet`}
-          emptyText="Write a note and it will appear here, filed under this topic."
+          emptyText="Write a note and it will appear here, filed under this workspace."
           emptyAction={
             <Button
               variant="default"

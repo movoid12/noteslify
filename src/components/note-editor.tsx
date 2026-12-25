@@ -79,7 +79,7 @@ export default function NoteEditor({
     },
     validate: {
       title: isNotEmpty('Enter a note title.'),
-      topicId: isNotEmpty('Choose a topic for this note.'),
+      topicId: isNotEmpty('Choose a workspace for this note.'),
       content: isNotEmptyHTML('Write something in your note.'),
     },
   });
@@ -108,7 +108,7 @@ export default function NoteEditor({
     },
   });
 
-  // Start every open with a fresh form and the current topic preselected.
+  // Start every open with a fresh form and the current workspace preselected.
   useEffect(() => {
     if (!opened) {
       return;
@@ -236,7 +236,7 @@ export default function NoteEditor({
 
         <NativeSelect
           {...form.getInputProps('topicId')}
-          label="Topic"
+          label="Workspace"
           description="Choose where this note will live."
           data={topics.map((topic) => ({
             value: topic.id,

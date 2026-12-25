@@ -81,7 +81,7 @@ export default function AppSidebar({
     const title = newTopic.trim();
 
     if (!title) {
-      setCreateError('Enter a topic name.');
+      setCreateError('Enter a workspace name.');
       return;
     }
 
@@ -97,7 +97,7 @@ export default function AppSidebar({
           onNavigate?.();
         },
         onError: (error) => {
-          setCreateError(error.message || 'Could not create the topic.');
+          setCreateError(error.message || 'Could not create the workspace.');
         },
       },
     );
@@ -125,7 +125,7 @@ export default function AppSidebar({
 
     const title = renameValue.trim();
     if (!title) {
-      setRenameError('Enter a topic name.');
+      setRenameError('Enter a workspace name.');
       return;
     }
 
@@ -137,7 +137,7 @@ export default function AppSidebar({
           setTopicToRename(null);
         },
         onError: (error) => {
-          setRenameError(error.message || 'Could not rename the topic.');
+          setRenameError(error.message || 'Could not rename the workspace.');
         },
       },
     );
@@ -173,7 +173,7 @@ export default function AppSidebar({
           }
         },
         onError: (error) => {
-          setDeleteError(error.message || 'Could not delete the topic.');
+          setDeleteError(error.message || 'Could not delete the workspace.');
         },
       },
     );
@@ -204,7 +204,7 @@ export default function AppSidebar({
         <div className={classes.section}>
           <form className={classes.addForm} onSubmit={handleCreate} noValidate>
             <label htmlFor="new-topic" className="visually-hidden">
-              New topic name
+              New workspace name
             </label>
             <Input
               id="new-topic"
@@ -215,7 +215,7 @@ export default function AppSidebar({
                   setCreateError(null);
                 }
               }}
-              placeholder="Add a topic..."
+              placeholder="Add a workspace..."
               maxLength={80}
               aria-invalid={createError ? true : undefined}
               aria-describedby={createError ? 'new-topic-error' : undefined}
@@ -245,7 +245,7 @@ export default function AppSidebar({
           ) : null}
 
           <div className={classes.sectionHeader}>
-            <h2 className={classes.sectionTitle}>Topics</h2>
+            <h2 className={classes.sectionTitle}>Workspaces</h2>
             <Text size="xs" c="dimmed">
               {topics.length}
             </Text>
@@ -256,7 +256,7 @@ export default function AppSidebar({
           {isError ? (
             <div className={classes.inlineError} role="alert">
               <Text size="xs" c="dimmed">
-                Couldn&apos;t load topics.
+                Couldn&apos;t load workspaces.
               </Text>
               <Button
                 size="xs"
@@ -270,7 +270,7 @@ export default function AppSidebar({
 
           {!(isPending || isError) && topics.length === 0 ? (
             <Text size="xs" c="dimmed" className={classes.emptyTopics}>
-              No topics yet. Add one above to start organizing your notes.
+              No workspaces yet. Add one above to start organizing your notes.
             </Text>
           ) : null}
 
@@ -304,7 +304,7 @@ export default function AppSidebar({
                           variant="subtle"
                           color="gray"
                           size={32}
-                          aria-label={`Manage topic ${topic.title}`}
+                          aria-label={`Manage workspace ${topic.title}`}
                         >
                           <IconDots size={16} />
                         </ActionIcon>
@@ -336,7 +336,7 @@ export default function AppSidebar({
       <Modal
         opened={Boolean(topicToRename)}
         onClose={closeRename}
-        title="Rename topic"
+        title="Rename workspace"
         size="md"
         centered
         radius="md"
@@ -345,7 +345,7 @@ export default function AppSidebar({
         <form onSubmit={handleRename} noValidate>
           <Stack gap="lg">
             <TextInput
-              label="Topic name"
+              label="Workspace name"
               value={renameValue}
               onChange={(event) => {
                 setRenameValue(event.currentTarget.value);
@@ -384,12 +384,12 @@ export default function AppSidebar({
       <ConfirmModal
         isOpen={Boolean(topicToDelete)}
         onClose={closeDelete}
-        title="Delete topic"
+        title="Delete workspace"
         confirmAction={confirmDelete}
         cancelAction={closeDelete}
         loading={deleteTopic.isPending}
         error={deleteError}
-        confirmLabel="Delete topic"
+        confirmLabel="Delete workspace"
         message={
           topicToDelete
             ? `Delete “${topicToDelete.title}”? ${

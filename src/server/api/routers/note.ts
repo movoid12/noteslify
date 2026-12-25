@@ -77,7 +77,10 @@ export const noteRouter = createTRPCRouter({
         .limit(1);
 
       if (!topic) {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Topic not found.' });
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Workspace not found.',
+        });
       }
 
       const [inserted] = await ctx.db

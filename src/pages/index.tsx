@@ -23,7 +23,7 @@ export default function Home() {
         <title>Noteslify — Calm notes workspace</title>
         <meta
           name="description"
-          content="Noteslify is a calm, focused home for your notes. Organize by topic and write in rich text or Markdown."
+          content="Noteslify is a calm, focused home for your notes. Organize by workspace and write in rich text or Markdown."
         />
         <link rel="icon" href="/favicon.ico" />
       </Head>

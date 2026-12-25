@@ -14,8 +14,8 @@ const features = [
   {
     tone: 'mint',
     icon: <IconChecklist size={18} />,
-    title: 'Topics that stay tidy',
-    text: 'Group notes into simple topics. Filter in one click and keep your workspace easy to scan.',
+    title: 'Workspaces that stay tidy',
+    text: 'Group notes into simple workspaces. Filter in one click and keep everything easy to scan.',
   },
   {
     tone: 'butter',
@@ -43,8 +43,9 @@ export default function LandingScreen() {
             Keep every idea.
           </h1>
           <p className={classes.lead}>
-            Noteslify is a calm, focused home for your notes. Organize by topic,
-            write in rich text or Markdown, and find what matters in seconds.
+            Noteslify is a calm, focused home for your notes. Organize by
+            workspace, write in rich text or Markdown, and find what matters in
+            seconds.
           </p>
           <div className={classes.actions}>
             <Button
