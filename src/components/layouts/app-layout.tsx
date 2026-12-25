@@ -63,7 +63,6 @@ export default function AppLayout({
         <AppShell.Header className={classes.header}>
           <AppHeader
             navbar={withNavbar ? { opened, onToggle: toggle } : undefined}
-            onReset={resize.resetAll}
           />
         </AppShell.Header>
         {withNavbar ? (
