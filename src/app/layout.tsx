@@ -4,7 +4,7 @@ import '~/styles/globals.css';
 
 import { ColorSchemeScript, mantineHtmlProps } from '@mantine/core';
 import type { Metadata } from 'next';
-import { Suspense, type ReactNode } from 'react';
+import { type ReactNode, Suspense } from 'react';
 import { inter, interTight } from '~/fonts';
 import Providers from './providers';
 
