@@ -19,7 +19,6 @@ import {
   IconDeviceDesktop,
   IconLogout,
   IconMoonStars,
-  IconRestore,
   IconSun,
 } from '@tabler/icons-react';
 import Brand from '~/components/brand';
@@ -69,19 +68,6 @@ export default function AppHeader({
       </div>
 
       <div className={classes.right}>
-        {onReset ? (
-          <ActionIcon
-            variant="subtle"
-            color="gray"
-            size={38}
-            aria-label="Reset layout sizes"
-            title="Reset layout sizes"
-            className={classes.iconButton}
-            onClick={onReset}
-          >
-            <IconRestore size={18} aria-hidden="true" />
-          </ActionIcon>
-        ) : null}
         <Menu position="bottom-end" width={190} withinPortal>
           <Menu.Target>
             <ActionIcon
