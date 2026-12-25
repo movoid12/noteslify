@@ -1,7 +1,12 @@
 'use client';
 
 import { ActionIcon, Tooltip } from '@mantine/core';
-import { IconClock, IconHash, IconTrash } from '@tabler/icons-react';
+import {
+  IconClock,
+  IconHash,
+  IconPencil,
+  IconTrash,
+} from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import Link from 'next/link';
@@ -32,7 +37,13 @@ function getExcerpt(content: string) {
   return text.length > 140 ? `${text.slice(0, 137).trimEnd()}...` : text;
 }
 
-export default function NoteCard({ note }: { note: Note }) {
+export default function NoteCard({
+  note,
+  onEdit,
+}: {
+  note: Note;
+  onEdit?: (note: Note) => void;
+}) {
   const { deleteNote } = useNoteActions();
   const [isModalOpen, setModalOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -74,16 +85,30 @@ export default function NoteCard({ note }: { note: Note }) {
           <Link href={noteHref(note)} className={classes.titleLink}>
             <h3 className={classes.title}>{note.title}</h3>
           </Link>
-          <ActionIcon
-            className={classes.deleteButton}
-            variant="subtle"
-            color="gray"
-            size={36}
-            aria-label={`Delete note ${note.title}`}
-            onClick={() => setModalOpen(true)}
-          >
-            <IconTrash size={16} />
-          </ActionIcon>
+          <div className={classes.actions}>
+            {onEdit ? (
+              <ActionIcon
+                className={classes.actionButton}
+                variant="subtle"
+                color="gray"
+                size={36}
+                aria-label={`Edit note ${note.title}`}
+                onClick={() => onEdit(note)}
+              >
+                <IconPencil size={16} />
+              </ActionIcon>
+            ) : null}
+            <ActionIcon
+              className={`${classes.actionButton} ${classes.deleteButton}`}
+              variant="subtle"
+              color="gray"
+              size={36}
+              aria-label={`Delete note ${note.title}`}
+              onClick={() => setModalOpen(true)}
+            >
+              <IconTrash size={16} />
+            </ActionIcon>
+          </div>
         </div>
 
         <p className={classes.excerpt}>{getExcerpt(note.content)}</p>

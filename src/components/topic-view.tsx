@@ -8,12 +8,12 @@ import {
   IconPlus,
 } from '@tabler/icons-react';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import NoteEditor from '~/components/note-editor';
 import NoteList from '~/components/note-list';
 import { useNotes } from '~/hooks/use-notes';
 import { useTopics } from '~/hooks/use-topics';
-import type { Topic } from '~/types/workspace';
+import type { Note, Topic } from '~/types/workspace';
 import classes from './topic-view.module.css';
 
 export default function TopicView({ topic }: { topic: Topic }) {
@@ -21,9 +21,20 @@ export default function TopicView({ topic }: { topic: Topic }) {
   const notes = notesQuery.data ?? [];
   const { data: topicsData } = useTopics();
   const availableTopics = topicsData?.length ? topicsData : [topic];
+  const [noteToEdit, setNoteToEdit] = useState<Note | null>(null);
   const [noteModalOpened, { open: openNoteModal, close: closeNoteModal }] =
     useDisclosure(false);
   const workspaceHref = `/?topic=${encodeURIComponent(topic.id)}`;
+
+  const openCreateNote = () => {
+    setNoteToEdit(null);
+    openNoteModal();
+  };
+
+  const openEditNote = (note: Note) => {
+    setNoteToEdit(note);
+    openNoteModal();
+  };
 
   return (
     <div className={classes.page}>
@@ -58,6 +69,7 @@ export default function TopicView({ topic }: { topic: Topic }) {
           isError={notesQuery.isError}
           errorMessage={notesQuery.error?.message}
           onRetry={() => void notesQuery.refetch()}
+          onEditNote={openEditNote}
           emptyTitle={`No notes in ${topic.title} yet`}
           emptyText="Write a note and it will appear here, filed under this workspace."
           emptyAction={
@@ -65,7 +77,7 @@ export default function TopicView({ topic }: { topic: Topic }) {
               variant="default"
               size="sm"
               leftSection={<IconPlus size={15} />}
-              onClick={openNoteModal}
+              onClick={openCreateNote}
             >
               Write a note
             </Button>
@@ -77,7 +89,8 @@ export default function TopicView({ topic }: { topic: Topic }) {
         opened={noteModalOpened}
         onClose={closeNoteModal}
         topics={availableTopics}
-        selectedTopicId={topic.id}
+        selectedTopicId={noteToEdit?.topicId ?? topic.id}
+        note={noteToEdit}
       />
     </div>
   );

@@ -10,6 +10,7 @@ import NoteEditor from '~/components/note-editor';
 import NoteList from '~/components/note-list';
 import { useNotes } from '~/hooks/use-notes';
 import { useTopics } from '~/hooks/use-topics';
+import type { Note } from '~/types/workspace';
 import classes from './workspace-home.module.css';
 
 dayjs.extend(relativeTime);
@@ -36,9 +37,20 @@ export default function WorkspaceHome({
   const notes = notesQuery.data ?? [];
 
   const [search, setSearch] = useState('');
+  const [noteToEdit, setNoteToEdit] = useState<Note | null>(null);
   const [noteModalOpened, { open: openNoteModal, close: closeNoteModal }] =
     useDisclosure(false);
   const deferredSearch = useDeferredValue(search);
+
+  const openCreateNote = () => {
+    setNoteToEdit(null);
+    openNoteModal();
+  };
+
+  const openEditNote = (note: Note) => {
+    setNoteToEdit(note);
+    openNoteModal();
+  };
   const normalizedSearch = deferredSearch.trim().toLowerCase();
   const hasSearch = normalizedSearch.length > 0;
 
@@ -86,7 +98,7 @@ export default function WorkspaceHome({
       variant="default"
       size="sm"
       leftSection={<IconPlus size={15} />}
-      onClick={openNoteModal}
+      onClick={openCreateNote}
     >
       Write a note
     </Button>
@@ -109,7 +121,7 @@ export default function WorkspaceHome({
         {topics.length > 0 ? (
           <Button
             leftSection={<IconPlus size={16} />}
-            onClick={openNoteModal}
+            onClick={openCreateNote}
             className={classes.newNoteButton}
           >
             New note
@@ -218,6 +230,7 @@ export default function WorkspaceHome({
           isError={notesQuery.isError}
           errorMessage={notesQuery.error?.message}
           onRetry={() => void notesQuery.refetch()}
+          onEditNote={openEditNote}
           emptyTitle={emptyTitle}
           emptyText={emptyText}
           emptyAction={emptyAction}
@@ -228,7 +241,10 @@ export default function WorkspaceHome({
         opened={noteModalOpened}
         onClose={closeNoteModal}
         topics={topics}
-        selectedTopicId={selectedTopic?.id ?? selectedTopicId}
+        selectedTopicId={
+          noteToEdit?.topicId ?? selectedTopic?.id ?? selectedTopicId
+        }
+        note={noteToEdit}
       />
     </div>
   );
