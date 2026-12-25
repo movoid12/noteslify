@@ -1,5 +1,5 @@
 import { TRPCError } from '@trpc/server';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, exists } from 'drizzle-orm';
 import { z } from 'zod';
 import { notes, topics } from '~/server/db/schema';
 import { createTRPCRouter, protectedProcedure } from '../trpc';
@@ -112,19 +112,6 @@ export const noteRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const [owned] = await ctx.db
-        .select({ id: notes.id })
-        .from(notes)
-        .innerJoin(topics, eq(notes.topicId, topics.id))
-        .where(
-          and(eq(notes.id, input.id), eq(topics.userId, ctx.session.user.id)),
-        )
-        .limit(1);
-
-      if (!owned) {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Note not found.' });
-      }
-
       const [destination] = await ctx.db
         .select({ id: topics.id, title: topics.title })
         .from(topics)
@@ -150,13 +137,39 @@ export const noteRouter = createTRPCRouter({
           content: input.content,
           topicId: input.topicId,
         })
-        .where(eq(notes.id, input.id))
+        .where(
+          and(
+            eq(notes.id, input.id),
+            exists(
+              ctx.db
+                .select({ id: topics.id })
+                .from(topics)
+                .where(
+                  and(
+                    eq(topics.id, notes.topicId),
+                    eq(topics.userId, ctx.session.user.id),
+                  ),
+                ),
+            ),
+            exists(
+              ctx.db
+                .select({ id: topics.id })
+                .from(topics)
+                .where(
+                  and(
+                    eq(topics.id, input.topicId),
+                    eq(topics.userId, ctx.session.user.id),
+                  ),
+                ),
+            ),
+          ),
+        )
         .returning();
 
       if (!updated) {
         throw new TRPCError({
-          code: 'INTERNAL_SERVER_ERROR',
-          message: 'Could not update the note.',
+          code: 'NOT_FOUND',
+          message: 'Note not found.',
         });
       }
 
@@ -166,24 +179,30 @@ export const noteRouter = createTRPCRouter({
   delete: protectedProcedure
     .input(z.object({ id: z.string().min(1) }))
     .mutation(async ({ ctx, input }) => {
-      const [owned] = await ctx.db
-        .select({ id: notes.id })
-        .from(notes)
-        .innerJoin(topics, eq(notes.topicId, topics.id))
+      const [deleted] = await ctx.db
+        .delete(notes)
         .where(
-          and(eq(notes.id, input.id), eq(topics.userId, ctx.session.user.id)),
+          and(
+            eq(notes.id, input.id),
+            exists(
+              ctx.db
+                .select({ id: topics.id })
+                .from(topics)
+                .where(
+                  and(
+                    eq(topics.id, notes.topicId),
+                    eq(topics.userId, ctx.session.user.id),
+                  ),
+                ),
+            ),
+          ),
         )
-        .limit(1);
+        .returning();
 
-      if (!owned) {
+      if (!deleted) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Note not found.' });
       }
 
-      const [deleted] = await ctx.db
-        .delete(notes)
-        .where(eq(notes.id, input.id))
-        .returning();
-
-      return deleted ?? null;
+      return deleted;
     }),
 });

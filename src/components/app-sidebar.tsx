@@ -21,15 +21,15 @@ import {
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { useQueryState } from 'nuqs';
 import { type FormEvent, useState } from 'react';
 import ConfirmModal from '~/components/modals/confirm-modal';
 import { useTopicActions, useTopics } from '~/hooks/use-topics';
+import { topicIdParser, workspaceHref } from '~/lib/search-params';
 import type { Topic } from '~/types/workspace';
 import classes from './app-sidebar.module.css';
 
 const tones = ['mint', 'peach', 'butter', 'sage'] as const;
-
-const topicHref = (id: string) => `/?topic=${encodeURIComponent(id)}`;
 
 function TopicsSkeleton() {
   return (
@@ -50,9 +50,7 @@ export default function AppSidebar({
   const { data: topics = [], isPending, isError, refetch } = useTopics();
   const { createTopic, updateTopic, deleteTopic } = useTopicActions();
 
-  const rawTopicParam = Array.isArray(router.query.topic)
-    ? router.query.topic[0]
-    : router.query.topic;
+  const [rawTopicParam] = useQueryState('topic', topicIdParser);
   const matchedTopic = rawTopicParam
     ? topics.find(
         (topic) =>
@@ -92,7 +90,7 @@ export default function AppSidebar({
         onSuccess: (created) => {
           setNewTopic('');
           if (created) {
-            void router.push(topicHref(created.id));
+            void router.push(workspaceHref(created.id));
           }
           onNavigate?.();
         },
@@ -282,7 +280,7 @@ export default function AppSidebar({
                 return (
                   <li key={topic.id} className={classes.topicRow}>
                     <Link
-                      href={topicHref(topic.id)}
+                      href={workspaceHref(topic.id)}
                       className={`${classes.navItem} ${active ? classes.navItemActive : ''}`}
                       aria-current={active ? 'page' : undefined}
                       onClick={onNavigate}

@@ -5,11 +5,13 @@ import { useDisclosure } from '@mantine/hooks';
 import { IconFolder, IconPlus, IconSearch, IconX } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
+import { useQueryState } from 'nuqs';
 import { useDeferredValue, useMemo, useState } from 'react';
 import NoteEditor from '~/components/note-editor';
 import NoteList from '~/components/note-list';
 import { useNotes } from '~/hooks/use-notes';
 import { useTopics } from '~/hooks/use-topics';
+import { noteSearchParser } from '~/lib/search-params';
 import type { Note } from '~/types/workspace';
 import classes from './workspace-home.module.css';
 
@@ -36,7 +38,13 @@ export default function WorkspaceHome({
   const notesQuery = useNotes(effectiveTopicId);
   const notes = notesQuery.data ?? [];
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useQueryState(
+    'search',
+    noteSearchParser.withOptions({
+      shallow: true,
+      history: 'replace',
+    }),
+  );
   const [noteToEdit, setNoteToEdit] = useState<Note | null>(null);
   const [noteModalOpened, { open: openNoteModal, close: closeNoteModal }] =
     useDisclosure(false);
@@ -201,7 +209,7 @@ export default function WorkspaceHome({
           <TextInput
             type="search"
             value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
+            onChange={(event) => void setSearch(event.currentTarget.value)}
             placeholder="Search notes..."
             aria-label="Search notes"
             leftSection={<IconSearch size={15} />}
@@ -211,7 +219,7 @@ export default function WorkspaceHome({
                   variant="subtle"
                   color="gray"
                   size={28}
-                  onClick={() => setSearch('')}
+                  onClick={() => void setSearch('')}
                   aria-label="Clear search"
                 >
                   <IconX size={14} />
