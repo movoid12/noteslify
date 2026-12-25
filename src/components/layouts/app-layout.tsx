@@ -1,4 +1,4 @@
-import { AppShell } from '@mantine/core';
+import { AppShell, useAppShellResize } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { type ReactNode, useEffect } from 'react';
 import AppHeader from '~/components/app-header';
@@ -14,6 +14,11 @@ export default function AppLayout({
   withNavbar?: boolean;
 }) {
   const [opened, { toggle, close }] = useDisclosure(false);
+
+  const resize = useAppShellResize({
+    navbar: { min: 200, max: 500, label: 'Sidebar width' },
+    header: { min: 48, max: 120, label: 'Header height' },
+  });
 
   // Close the mobile navigation after navigating to a new route/query.
   useEffect(() => {
@@ -41,22 +46,24 @@ export default function AppLayout({
         Skip to main content
       </a>
       <AppShell
-        header={{ height: { base: 58, sm: 64 } }}
+        header={{ height: 60 }}
         navbar={
           withNavbar
             ? {
-                width: 288,
+                width: 260,
                 breakpoint: 'sm',
                 collapsed: { mobile: !opened },
               }
             : undefined
         }
+        resize={resize}
         footer={{ height: 72 }}
-        padding={0}
+        padding={{ base: 'md', sm: 'xl' }}
       >
         <AppShell.Header className={classes.header}>
           <AppHeader
             navbar={withNavbar ? { opened, onToggle: toggle } : undefined}
+            onReset={resize.resetAll}
           />
         </AppShell.Header>
         {withNavbar ? (

@@ -19,6 +19,7 @@ import {
   IconDeviceDesktop,
   IconLogout,
   IconMoonStars,
+  IconRestore,
   IconSun,
 } from '@tabler/icons-react';
 import Brand from '~/components/brand';
@@ -40,8 +41,10 @@ function getInitials(name: string) {
 
 export default function AppHeader({
   navbar,
+  onReset,
 }: {
   navbar?: { opened: boolean; onToggle: () => void };
+  onReset?: () => void;
 }) {
   const { setColorScheme, colorScheme } = useMantineColorScheme();
   const mounted = useMounted();
@@ -66,6 +69,19 @@ export default function AppHeader({
       </div>
 
       <div className={classes.right}>
+        {onReset ? (
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size={38}
+            aria-label="Reset layout sizes"
+            title="Reset layout sizes"
+            className={classes.iconButton}
+            onClick={onReset}
+          >
+            <IconRestore size={18} aria-hidden="true" />
+          </ActionIcon>
+        ) : null}
         <Menu position="bottom-end" width={190} withinPortal>
           <Menu.Target>
             <ActionIcon
