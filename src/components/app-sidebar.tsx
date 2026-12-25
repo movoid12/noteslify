@@ -202,6 +202,48 @@ export default function AppSidebar({
         </div>
 
         <div className={classes.section}>
+          <form className={classes.addForm} onSubmit={handleCreate} noValidate>
+            <label htmlFor="new-topic" className="visually-hidden">
+              New topic name
+            </label>
+            <Input
+              id="new-topic"
+              value={newTopic}
+              onChange={(event) => {
+                setNewTopic(event.currentTarget.value);
+                if (createError) {
+                  setCreateError(null);
+                }
+              }}
+              placeholder="Add a topic..."
+              maxLength={80}
+              aria-invalid={createError ? true : undefined}
+              aria-describedby={createError ? 'new-topic-error' : undefined}
+              className={classes.addInput}
+            />
+            <Button
+              type="submit"
+              variant="default"
+              leftSection={<IconPlus size={15} />}
+              loading={createTopic.isPending}
+              className={classes.addButton}
+            >
+              Add
+            </Button>
+          </form>
+          {createError ? (
+            <Text
+              id="new-topic-error"
+              role="alert"
+              size="xs"
+              c="red"
+              mt={6}
+              px={10}
+            >
+              {createError}
+            </Text>
+          ) : null}
+
           <div className={classes.sectionHeader}>
             <h2 className={classes.sectionTitle}>Topics</h2>
             <Text size="xs" c="dimmed">
@@ -228,7 +270,7 @@ export default function AppSidebar({
 
           {!(isPending || isError) && topics.length === 0 ? (
             <Text size="xs" c="dimmed" className={classes.emptyTopics}>
-              No topics yet. Add one below to start organizing your notes.
+              No topics yet. Add one above to start organizing your notes.
             </Text>
           ) : null}
 
@@ -287,48 +329,6 @@ export default function AppSidebar({
                 );
               })}
             </ul>
-          ) : null}
-
-          <form className={classes.addForm} onSubmit={handleCreate} noValidate>
-            <label htmlFor="new-topic" className="visually-hidden">
-              New topic name
-            </label>
-            <Input
-              id="new-topic"
-              value={newTopic}
-              onChange={(event) => {
-                setNewTopic(event.currentTarget.value);
-                if (createError) {
-                  setCreateError(null);
-                }
-              }}
-              placeholder="Add a topic..."
-              maxLength={80}
-              aria-invalid={createError ? true : undefined}
-              aria-describedby={createError ? 'new-topic-error' : undefined}
-              className={classes.addInput}
-            />
-            <Button
-              type="submit"
-              variant="default"
-              leftSection={<IconPlus size={15} />}
-              loading={createTopic.isPending}
-              className={classes.addButton}
-            >
-              Add
-            </Button>
-          </form>
-          {createError ? (
-            <Text
-              id="new-topic-error"
-              role="alert"
-              size="xs"
-              c="red"
-              mt={6}
-              px={10}
-            >
-              {createError}
-            </Text>
           ) : null}
         </div>
       </div>
