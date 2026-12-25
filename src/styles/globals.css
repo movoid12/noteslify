@@ -1,0 +1,192 @@
+/* biome-ignore-all lint/complexity/noImportantStyles: visually-hidden utility must win the cascade */
+.app-root {
+  min-height: 100dvh;
+  font-family: var(--mantine-font-family);
+  background-color: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 10000;
+  padding: 10px 16px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-primary-color-filled);
+  color: var(--mantine-primary-color-contrast);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform 150ms ease;
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--app-link);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--app-tint-peach);
+  color: var(--app-ink);
+}
+
+html {
+  scrollbar-color: var(--app-scrollbar-thumb) transparent;
+}
+
+/* Rendered note content */
+.prose {
+  max-width: 72ch;
+  color: var(--app-ink);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose > :last-child {
+  margin-bottom: 0;
+}
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+  font-family: var(--mantine-font-family-headings);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--app-ink);
+}
+
+.prose h1 {
+  margin: 1.75rem 0 0.75rem;
+  font-size: 2rem;
+}
+
+.prose h2 {
+  margin: 1.6rem 0 0.65rem;
+  font-size: 1.5rem;
+}
+
+.prose h3 {
+  margin: 1.4rem 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.prose h4 {
+  margin: 1.25rem 0 0.4rem;
+  font-size: 1.0625rem;
+}
+
+.prose p,
+.prose ul,
+.prose ol,
+.prose blockquote,
+.prose table,
+.prose pre {
+  margin: 0 0 1rem;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.5rem;
+}
+
+.prose li + li {
+  margin-top: 0.3rem;
+}
+
+.prose a {
+  color: var(--app-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.prose strong {
+  font-weight: 600;
+}
+
+.prose blockquote {
+  margin-left: 0;
+  padding: 0.25rem 0 0.25rem 1rem;
+  border-left: 3px solid var(--app-peach-lip);
+  color: var(--app-ink-muted);
+}
+
+.prose hr {
+  margin: 2rem 0;
+  border: 0;
+  border-top: 1px solid var(--app-hairline);
+}
+
+.prose :not(pre) > code {
+  padding: 0.15em 0.4em;
+  border: 1px solid var(--app-hairline-soft);
+  border-radius: var(--mantine-radius-xs);
+  background: var(--mantine-color-surface-sunken);
+  color: var(--app-ink);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.875em;
+}
+
+.prose pre {
+  overflow-x: auto;
+  border: 1px solid var(--app-hairline-soft);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-surface-sunken);
+  font-size: 0.875rem;
+}
+
+.prose pre code {
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--mantine-radius-md);
+}
+
+.prose table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.prose th,
+.prose td {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--app-hairline);
+  text-align: left;
+}
+
+.prose th {
+  background: var(--mantine-color-surface-sunken);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within {
+    scroll-behavior: auto;
+  }
+}

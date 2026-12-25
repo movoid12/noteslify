@@ -82,7 +82,9 @@ export const topics = pgTable('topics', {
     .defaultNow()
     .$onUpdate(() => new Date()),
   title: text('title').notNull(),
-  userId: text('userId').notNull(),
+  userId: text('userId')
+    .notNull()
+    .references(() => user.id, { onDelete: 'cascade' }),
 });
 
 export const notes = pgTable('notes', {
@@ -97,7 +99,9 @@ export const notes = pgTable('notes', {
     .$onUpdate(() => new Date()),
   title: text('title').notNull(),
   content: text('content').notNull(),
-  topicId: text('topicId').notNull(),
+  topicId: text('topicId')
+    .notNull()
+    .references(() => topics.id, { onDelete: 'cascade' }),
 });
 
 // Relations

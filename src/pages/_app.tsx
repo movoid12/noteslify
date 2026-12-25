@@ -1,21 +1,43 @@
 import '@mantine/core/styles.css';
 import '@mantine/tiptap/styles.css';
+import '~/styles/globals.css';
 
 import { MantineProvider } from '@mantine/core';
+import {
+  type DehydratedState,
+  HydrationBoundary,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import type { Session } from 'better-auth';
 import type { AppType } from 'next/app';
+import { useState } from 'react';
+import { cssVariablesResolver, theme } from '~/theme';
+import { makeQueryClient, makeTrpcClient, TRPCProvider } from '~/utils/api';
 
-import { api } from '~/utils/api';
+const MyApp: AppType<{
+  session: Session | null;
+  trpcState?: DehydratedState;
+}> = ({ Component, pageProps }) => {
+  const [queryClient] = useState(makeQueryClient);
+  const [trpcClient] = useState(makeTrpcClient);
 
-const MyApp: AppType<{ session: Session | null }> = ({
-  Component,
-  pageProps,
-}) => {
   return (
-    <MantineProvider defaultColorScheme="auto">
-      <Component {...pageProps} />
-    </MantineProvider>
+    <div className="app-root">
+      <MantineProvider
+        theme={theme}
+        cssVariablesResolver={cssVariablesResolver}
+        defaultColorScheme="auto"
+      >
+        <QueryClientProvider client={queryClient}>
+          <TRPCProvider trpcClient={trpcClient} queryClient={queryClient}>
+            <HydrationBoundary state={pageProps.trpcState}>
+              <Component {...pageProps} />
+            </HydrationBoundary>
+          </TRPCProvider>
+        </QueryClientProvider>
+      </MantineProvider>
+    </div>
   );
 };
 
-export default api.withTRPC(MyApp);
+export default MyApp;

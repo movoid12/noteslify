@@ -1,0 +1,74 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skeletonCard {
+  height: 148px;
+  border: 1px solid var(--app-card-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--app-card-bg);
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 40px 24px;
+  border: 1px dashed var(--app-hairline);
+  border-radius: var(--mantine-radius-md);
+  background: var(--app-card-bg);
+  text-align: center;
+}
+
+.stateIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+}
+
+.stateIcon[data-tone="mint"] {
+  background: var(--app-tint-mint);
+  color: var(--app-accent-sage);
+}
+
+.stateIcon[data-tone="peach"] {
+  background: var(--app-tint-peach);
+  color: var(--app-accent-coral);
+}
+
+.stateTitle {
+  margin: 0;
+  color: var(--app-ink);
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.stateText {
+  max-width: 420px;
+  margin: 0;
+  color: var(--app-ink-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.stateAction {
+  margin-top: 8px;
+}
+
+@media (max-width: 56em) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

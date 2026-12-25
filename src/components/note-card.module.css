@@ -1,0 +1,138 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--app-card-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--app-card-bg);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.card:hover {
+  border-color: var(--app-hairline);
+  box-shadow: var(--mantine-shadow-xs);
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.titleLink {
+  flex: 1;
+  min-width: 0;
+  color: var(--app-ink);
+  text-decoration: none;
+  border-radius: var(--mantine-radius-md);
+}
+
+.titleLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--mantine-radius-md);
+}
+
+.titleLink:focus-visible {
+  outline: none;
+}
+
+.titleLink:focus-visible::after {
+  outline: 2px solid var(--app-link);
+  outline-offset: 2px;
+}
+
+.title {
+  margin: 0;
+  color: var(--app-ink);
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.titleLink:hover .title {
+  color: var(--app-accent-coral);
+}
+
+.excerpt {
+  display: -webkit-box;
+  min-height: 2.7em;
+  margin: 0;
+  overflow: hidden;
+  color: var(--app-ink-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.metaLeft {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.topicBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 200px;
+  padding: 3px 8px;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-xs);
+  background: var(--app-tag-sage-bg);
+  color: var(--app-tag-sage-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--app-ink-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.deleteButton {
+  position: relative;
+  z-index: 1;
+  color: var(--app-ink-muted);
+}
+
+.deleteButton:hover {
+  background: var(--app-tint-peach);
+  color: var(--mantine-color-error);
+}
+
+@media (pointer: coarse) {
+  .deleteButton {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

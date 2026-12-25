@@ -1,57 +1,48 @@
-import { Divider, Group, Title } from '@mantine/core';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import ReactMarkdown from 'react-markdown';
-import rehypeRaw from 'rehype-raw';
-import rehypeSanitize from 'rehype-sanitize';
-import remarkGfm from 'remark-gfm';
-
-import BackButton from '~/components/buttons/back-button';
-import PageLayout from '~/components/layouts/page-layout';
-
-import { useNoteStore } from '~/store';
-import { markdownConf } from '~/utils/markdown-config';
+import AppLayout from '~/components/layouts/app-layout';
+import LandingScreen from '~/components/layouts/landing-screen';
+import { NoteDetail, NoteNotFound } from '~/components/note-detail';
+import { NotePageSkeleton } from '~/components/ui/loading-state';
+import { useAppSession } from '~/hooks/use-app-session';
+import { useMounted } from '~/hooks/use-mounted';
+import { useNote } from '~/hooks/use-notes';
 
 export default function NotePage() {
-  const { selectedNote } = useNoteStore();
-
   const router = useRouter();
+  const mounted = useMounted();
+  const { user, isPending } = useAppSession();
 
-  const topicMeta = router.query.topic?.toString() || '';
-
-  const noteMeta = router.query.id?.toString() || '';
-
-  if (selectedNote === null) {
-    return null;
-  }
+  const rawId = router.query.id;
+  const noteId = Array.isArray(rawId) ? rawId[0] : rawId;
+  const noteQuery = useNote(noteId);
+  const note = noteQuery.data;
 
   return (
-    <main>
+    <>
       <Head>
-        <title>Noteslify App</title>
-        <meta
-          name="description"
-          content="Noteslify an app that makes your more creative to make"
-        />
-        <link rel="icon" href="/favicon.ico" />
+        <title>{note ? `${note.title} — Noteslify` : 'Note — Noteslify'}</title>
+        <meta name="description" content="Read a note in Noteslify." />
       </Head>
-      <PageLayout>
-        <Group justify="space-between" mb="md">
-          <BackButton />
-          <Title order={2}>{noteMeta}</Title>
-          <Title c="yellow" order={5}>
-            Topic: {topicMeta}
-          </Title>
-        </Group>
-        <Divider size="lg" />
-        <ReactMarkdown
-          components={markdownConf}
-          remarkPlugins={[remarkGfm]}
-          rehypePlugins={[rehypeRaw, rehypeSanitize]}
-        >
-          {selectedNote.content}
-        </ReactMarkdown>
-      </PageLayout>
-    </main>
+      {!mounted || isPending ? (
+        <AppLayout>
+          <NotePageSkeleton />
+        </AppLayout>
+      ) : user ? (
+        <AppLayout withNavbar>
+          {noteQuery.isPending ? (
+            <NotePageSkeleton />
+          ) : noteQuery.isError || !note ? (
+            <NoteNotFound />
+          ) : (
+            <NoteDetail note={note} />
+          )}
+        </AppLayout>
+      ) : (
+        <AppLayout>
+          <LandingScreen />
+        </AppLayout>
+      )}
+    </>
   );
 }

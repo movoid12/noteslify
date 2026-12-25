@@ -1,23 +1,23 @@
-// implement a back button that will take the user back to the previous page using nextjs router or navigate
+import { Button } from '@mantine/core';
+import { IconArrowLeft } from '@tabler/icons-react';
+import Link from 'next/link';
 
-import { ActionIcon } from '@mantine/core';
-import { IconArrowBack } from '@tabler/icons-react';
-import { useRouter } from 'next/router';
-import { useNoteStore } from '~/store';
-
-export default function BackButton() {
-  const { setSelectedNote } = useNoteStore();
-
-  const router = useRouter();
-
-  const handleBack = () => {
-    router.back();
-    setSelectedNote(null);
-  };
-
+export default function BackButton({
+  href = '/',
+  label = 'Back',
+}: {
+  href?: string;
+  label?: string;
+}) {
   return (
-    <ActionIcon variant="outline" color="red" onClick={handleBack}>
-      <IconArrowBack />
-    </ActionIcon>
+    <Button
+      component={Link}
+      href={href}
+      variant="default"
+      size="sm"
+      leftSection={<IconArrowLeft size={15} />}
+    >
+      {label}
+    </Button>
   );
 }

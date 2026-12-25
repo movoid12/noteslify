@@ -1,162 +1,124 @@
-import {
-  ActionIcon,
-  Badge,
-  Button,
-  Center,
-  Group,
-  Loader,
-  Paper,
-  Stack,
-  Title,
-  Tooltip,
-} from '@mantine/core';
-import { IconTrash } from '@tabler/icons-react';
+'use client';
+
+import { ActionIcon, Tooltip } from '@mantine/core';
+import { IconClock, IconHash, IconTrash } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
-import { useRouter } from 'next/router';
+import Link from 'next/link';
 import { useState } from 'react';
-
-import { LoadingSpinnerNotes } from '~/components/loading-spinner/loading-spinner';
-import { useHelpers } from '~/hooks/use-helpers';
-
-import { useStyles } from '~/hooks/use-styles';
-import { useNoteStore, useTopicStore } from '~/store';
-import type { Note } from '~/store/note-slice';
-import ConfirmModal from './modals/confirm-modal';
+import ConfirmModal from '~/components/modals/confirm-modal';
+import { useNoteActions } from '~/hooks/use-notes';
+import type { Note } from '~/types/workspace';
+import classes from './note-card.module.css';
 
 dayjs.extend(relativeTime);
 
-export default function NoteCard() {
-  const { classes } = useStyles();
+const noteHref = (note: Note) =>
+  `/topics/${encodeURIComponent(note.topicTitle || 'notes')}/notes/${note.id}`;
 
-  const router = useRouter();
+function getExcerpt(content: string) {
+  const text = content
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/!\[[^\]]*]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]*)]\([^)]*\)/g, '$1')
+    .replace(/[#>*_`~|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
-  const { notes, deleteNote } = useHelpers();
+  if (!text) {
+    return 'No preview available.';
+  }
 
+  return text.length > 140 ? `${text.slice(0, 137).trimEnd()}...` : text;
+}
+
+export default function NoteCard({ note }: { note: Note }) {
+  const { deleteNote } = useNoteActions();
   const [isModalOpen, setModalOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const [noteId, setNoteId] = useState<string | null>(null);
-  const [isDeletingId, setIsDeletingId] = useState<string | null>(null);
-
-  const { selectedTopic } = useTopicStore();
-
-  const { setSelectedNote } = useNoteStore();
-
-  const handleDelete = (id: string) => {
-    setNoteId(id);
-    setModalOpen(true);
-  };
-
-  const handleDeleteModel = async () => {
-    if (!noteId) {
-      setModalOpen(false);
+  const closeDelete = () => {
+    if (deleteNote.isPending) {
       return;
     }
-    const id = noteId;
-    setIsDeletingId(id);
-
-    try {
-      await deleteNote.mutateAsync({ id });
-    } catch (error) {
-      console.error('Failed to delete note', error);
-    } finally {
-      setIsDeletingId(null);
-      setNoteId(null);
-      setModalOpen(false);
-    }
-  };
-
-  const cancelDeletion = () => {
     setModalOpen(false);
+    setDeleteError(null);
   };
 
-  const handleRoute = (reqNote: Note) => {
-    if (!selectedTopic) {
-      setSelectedNote(reqNote);
-      console.warn('No selected topic — navigation skipped');
-      return;
-    }
-
-    setSelectedNote(reqNote);
-
-    const topicSlug = encodeURIComponent(selectedTopic.title);
-    const noteSlug = encodeURIComponent(reqNote.title);
-    router.push(`/topics/${topicSlug}/notes/${noteSlug}`);
+  const confirmDelete = () => {
+    setDeleteError(null);
+    deleteNote.mutate(
+      { id: note.id },
+      {
+        onSuccess: () => {
+          setModalOpen(false);
+        },
+        onError: (error) => {
+          setDeleteError(error.message || 'Could not delete the note.');
+        },
+      },
+    );
   };
+
+  const updatedLabel = note.updatedAt
+    ? dayjs(note.updatedAt).fromNow()
+    : 'Unknown date';
+  const updatedExact = note.updatedAt
+    ? dayjs(note.updatedAt).format('MMM D, YYYY [at] h:mm A')
+    : 'Unknown date';
 
   return (
-    <Stack>
+    <>
+      <article className={classes.card}>
+        <div className={classes.top}>
+          <Link href={noteHref(note)} className={classes.titleLink}>
+            <h3 className={classes.title}>{note.title}</h3>
+          </Link>
+          <ActionIcon
+            className={classes.deleteButton}
+            variant="subtle"
+            color="gray"
+            size={36}
+            aria-label={`Delete note ${note.title}`}
+            onClick={() => setModalOpen(true)}
+          >
+            <IconTrash size={16} />
+          </ActionIcon>
+        </div>
+
+        <p className={classes.excerpt}>{getExcerpt(note.content)}</p>
+
+        <div className={classes.meta}>
+          <div className={classes.metaLeft}>
+            <span className={classes.topicBadge}>
+              <IconHash size={12} aria-hidden="true" />
+              {note.topicTitle}
+            </span>
+            <Tooltip
+              label={updatedExact}
+              position="bottom-start"
+              openDelay={250}
+            >
+              <span className={classes.time}>
+                <IconClock size={13} aria-hidden="true" />
+                Updated {updatedLabel}
+              </span>
+            </Tooltip>
+          </div>
+        </div>
+      </article>
+
       <ConfirmModal
         isOpen={isModalOpen}
-        onClose={cancelDeletion}
-        title="Confirm deletion of Note"
-        confirmAction={handleDeleteModel}
-        cancelAction={cancelDeletion}
-        message="Are you sure you want to delete this note?"
+        onClose={closeDelete}
+        title="Delete note"
+        confirmAction={confirmDelete}
+        cancelAction={closeDelete}
+        loading={deleteNote.isPending}
+        error={deleteError}
+        confirmLabel="Delete note"
+        message={`Delete “${note.title}”? This cannot be undone.`}
       />
-      <Center>
-        <LoadingSpinnerNotes />
-      </Center>
-      {/* // Prefer using an optional chain expression instead, as it's more concise and easier to read. */}
-      {notes && notes.length === 0 ? (
-        <Center>
-          <Title order={4} c="dimmed">
-            No notes yet
-          </Title>
-        </Center>
-      ) : null}
-      {notes?.map((note) => (
-        <Paper
-          key={note.id}
-          variant="filled"
-          className={classes.root}
-          withBorder
-          p="md"
-        >
-          <Group justify="space-between">
-            <Title order={3} m="md">
-              {note.title}
-            </Title>
-            <Button
-              color="blue"
-              onClick={() => {
-                handleRoute(note);
-              }}
-            >
-              Open note
-            </Button>
-          </Group>
-          <Group justify="space-between">
-            <Tooltip
-              position="bottom-end"
-              color="blue"
-              radius="xl"
-              openDelay={300}
-              style={{ fontSize: 11 }}
-              label={
-                note.createdAt
-                  ? note.createdAt.toLocaleString()
-                  : 'Unknown date'
-              }
-            >
-              <Badge m={'sm'} color="teal" variant="outline">
-                {note.createdAt ? dayjs(note.createdAt).fromNow() : 'Unknown'}
-              </Badge>
-            </Tooltip>
-            <ActionIcon
-              mr="md"
-              color="red"
-              variant="outline"
-              onClick={() => handleDelete(note.id)}
-              aria-label={`Delete ${note.title}`}
-              aria-busy={isDeletingId === note.id}
-              disabled={isDeletingId !== null}
-            >
-              {isDeletingId === note.id ? <Loader size="xs" /> : <IconTrash />}
-            </ActionIcon>
-          </Group>
-        </Paper>
-      ))}
-    </Stack>
+    </>
   );
 }
