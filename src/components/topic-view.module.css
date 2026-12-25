@@ -1,0 +1,94 @@
+.page {
+  max-width: 1080px;
+  margin-inline: auto;
+  padding: 32px 20px 64px;
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.kicker {
+  margin: 0 0 8px;
+  color: var(--app-accent-teal);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.title {
+  margin: 0;
+  color: var(--app-ink);
+  font-family: var(--mantine-font-family-headings);
+  font-size: clamp(2rem, 5vw, 2.4rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.subtitle {
+  margin: 8px 0 0;
+  color: var(--app-ink-muted);
+  font-size: 0.9375rem;
+}
+
+.notes {
+  margin-top: 32px;
+}
+
+.missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 560px;
+  margin: 24px auto 0;
+  padding: 44px 24px;
+  border: 1px dashed var(--app-hairline);
+  border-radius: var(--mantine-radius-md);
+  background: var(--app-card-bg);
+  text-align: center;
+}
+
+.missingIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+  background: var(--app-tint-butter);
+  color: var(--app-accent-orange);
+}
+
+.missingTitle {
+  margin: 0;
+  color: var(--app-ink);
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.missingText {
+  max-width: 380px;
+  margin: 0;
+  color: var(--app-ink-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.missingAction {
+  margin-top: 8px;
+}
+
+@media (max-width: 36em) {
+  .page {
+    padding: 24px 16px 48px;
+  }
+}

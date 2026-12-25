@@ -1,0 +1,33 @@
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--app-ink);
+  text-decoration: none;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.brand:focus-visible {
+  outline: 2px solid var(--app-link);
+  outline-offset: 3px;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border-radius: 8px;
+  background: var(--mantine-primary-color-filled);
+  color: var(--mantine-primary-color-contrast);
+  box-shadow: 0 2px 0 var(--app-peach-lip);
+}
+
+.wordmark {
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.1875rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}

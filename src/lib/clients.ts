@@ -8,3 +8,7 @@ const baseUrl = process.env.VERCEL_URL
 export const authClient = createAuthClient({ baseURL: baseUrl });
 
 export const { signIn, signOut, useSession, getSession } = authClient;
+
+export const signInWithProvider = (provider: 'google' | 'github') =>
+  // biome-ignore lint/style/useNamingConvention: Better Auth API option name
+  signIn.social({ provider, callbackURL: '/' });

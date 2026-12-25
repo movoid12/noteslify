@@ -7,6 +7,10 @@ export default function ConfirmModal({
   confirmAction,
   cancelAction,
   message,
+  error,
+  confirmLabel = 'Delete',
+  cancelLabel = 'Cancel',
+  loading = false,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -14,27 +18,40 @@ export default function ConfirmModal({
   confirmAction: () => void;
   cancelAction: () => void;
   message: string;
+  error?: string | null;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  loading?: boolean;
 }) {
   return (
     <Modal
       opened={isOpen}
       onClose={onClose}
       title={title}
-      size="m"
+      size="md"
       centered
       radius="md"
-      padding="xl"
-      zIndex={9999}
+      padding="lg"
+      closeOnClickOutside={!loading}
+      closeOnEscape={!loading}
+      withCloseButton={!loading}
     >
-      <Stack>
-        <Group position="center">
-          <Text>{message}</Text>
-        </Group>
-        <Group spacing="xl" grow>
-          <Button onClick={confirmAction} color="red">
-            Yes
+      <Stack gap="lg">
+        <Text size="sm" c="dimmed">
+          {message}
+        </Text>
+        {error ? (
+          <Text size="sm" c="red" role="alert">
+            {error}
+          </Text>
+        ) : null}
+        <Group justify="flex-end" gap="sm">
+          <Button variant="default" onClick={cancelAction} disabled={loading}>
+            {cancelLabel}
           </Button>
-          <Button onClick={cancelAction}>No</Button>
+          <Button onClick={confirmAction} loading={loading}>
+            {confirmLabel}
+          </Button>
         </Group>
       </Stack>
     </Modal>

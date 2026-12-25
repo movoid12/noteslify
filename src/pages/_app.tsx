@@ -1,51 +1,43 @@
+import '@mantine/core/styles.css';
+import '@mantine/tiptap/styles.css';
+import '~/styles/globals.css';
+
+import { MantineProvider } from '@mantine/core';
 import {
-  type ColorScheme,
-  ColorSchemeProvider,
-  MantineProvider,
-} from '@mantine/core';
+  type DehydratedState,
+  HydrationBoundary,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import type { Session } from 'better-auth';
 import type { AppType } from 'next/app';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { cssVariablesResolver, theme } from '~/theme';
+import { makeQueryClient, makeTrpcClient, TRPCProvider } from '~/utils/api';
 
-import { api } from '~/utils/api';
-
-const MyApp: AppType<{ session: Session | null }> = ({
-  Component,
-  pageProps: { session, ...pageProps },
-}) => {
-  const [colorScheme, setColorScheme] = useState<ColorScheme>('light');
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    const systemScheme = window.matchMedia('(prefers-color-scheme: dark)')
-      .matches
-      ? 'dark'
-      : 'light';
-    setColorScheme(systemScheme);
-    setMounted(true);
-  }, []);
-
-  const toggleColorScheme = (value?: ColorScheme) =>
-    setColorScheme(value || (colorScheme === 'dark' ? 'light' : 'dark'));
-
-  if (!mounted) {
-    return null;
-  }
+const MyApp: AppType<{
+  session: Session | null;
+  trpcState?: DehydratedState;
+}> = ({ Component, pageProps }) => {
+  const [queryClient] = useState(makeQueryClient);
+  const [trpcClient] = useState(makeTrpcClient);
 
   return (
-    <ColorSchemeProvider
-      colorScheme={colorScheme}
-      toggleColorScheme={toggleColorScheme}
-    >
+    <div className="app-root">
       <MantineProvider
-        withGlobalStyles
-        withNormalizeCSS
-        theme={{ colorScheme }}
+        theme={theme}
+        cssVariablesResolver={cssVariablesResolver}
+        defaultColorScheme="auto"
       >
-        <Component {...pageProps} />
+        <QueryClientProvider client={queryClient}>
+          <TRPCProvider trpcClient={trpcClient} queryClient={queryClient}>
+            <HydrationBoundary state={pageProps.trpcState}>
+              <Component {...pageProps} />
+            </HydrationBoundary>
+          </TRPCProvider>
+        </QueryClientProvider>
       </MantineProvider>
-    </ColorSchemeProvider>
+    </div>
   );
 };
 
-export default api.withTRPC(MyApp);
+export default MyApp;

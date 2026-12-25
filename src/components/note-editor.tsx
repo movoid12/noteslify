@@ -3,200 +3,398 @@
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { languages } from '@codemirror/language-data';
 import {
+  Alert,
   Button,
-  Grid,
+  Group,
   Input,
-  Mark,
-  Space,
-  Stack,
+  Modal,
+  NativeSelect,
   Tabs,
-  Text,
-  useMantineColorScheme,
+  TextInput,
+  useComputedColorScheme,
 } from '@mantine/core';
-import { Link, RichTextEditor } from '@mantine/tiptap';
-import { IconMarkdown, IconNotes } from '@tabler/icons-react';
-import { Color } from '@tiptap/extension-color';
+import { isNotEmpty, isNotEmptyHTML, useForm } from '@mantine/form';
+import { RichTextEditor } from '@mantine/tiptap';
+import {
+  IconAlertTriangle,
+  IconCheck,
+  IconMarkdown,
+  IconNotes,
+  IconWriting,
+} from '@tabler/icons-react';
 import Highlight from '@tiptap/extension-highlight';
 import TextAlign from '@tiptap/extension-text-align';
-import TextStyle from '@tiptap/extension-text-style';
-import Underline from '@tiptap/extension-underline';
+import { Color, TextStyle } from '@tiptap/extension-text-style';
 import { useEditor } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
+import { StarterKit } from '@tiptap/starter-kit';
 import CodeMirror from '@uiw/react-codemirror';
-import { useState } from 'react';
-
-import { useHelpers } from '~/hooks/use-helpers';
-import { useTopicStore } from '~/store';
+import { useEffect, useId, useState } from 'react';
+import { useNoteActions } from '~/hooks/use-notes';
+import type { Topic } from '~/types/workspace';
 import { pickColors } from '~/utils/markdown-config';
+import classes from './note-editor.module.css';
+
+type EditorMode = 'richtext' | 'markdown';
+
+type NoteFormValues = {
+  title: string;
+  topicId: string;
+  content: string;
+};
+
+const NOTE_FORM_NAME = 'note-editor';
+
+function getDefaultTopicId(topics: Topic[], selectedTopicId?: string | null) {
+  if (selectedTopicId && topics.some((topic) => topic.id === selectedTopicId)) {
+    return selectedTopicId;
+  }
+  return topics[0]?.id ?? '';
+}
 
 export default function NoteEditor({
-  onSave,
+  opened,
+  onClose,
+  topics,
+  selectedTopicId,
 }: {
-  onSave: (note: { title: string; content: string }) => void;
+  opened: boolean;
+  onClose: () => void;
+  topics: Topic[];
+  selectedTopicId?: string | null;
 }) {
-  const { selectedTopic } = useTopicStore();
+  const { createNote } = useNoteActions();
+  const colorScheme = useComputedColorScheme('light');
+  const contentErrorId = useId();
 
-  const [noteContent, setNoteContent] = useState('');
+  const [content, setContent] = useState('');
+  const [mode, setMode] = useState<EditorMode>('richtext');
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const [title, setTitle] = useState('');
+  const form = useForm<NoteFormValues>({
+    name: NOTE_FORM_NAME,
+    initialValues: {
+      title: '',
+      topicId: getDefaultTopicId(topics, selectedTopicId),
+      content: '',
+    },
+    validate: {
+      title: isNotEmpty('Enter a note title.'),
+      topicId: isNotEmpty('Choose a workspace for this note.'),
+      content: isNotEmptyHTML('Write something in your note.'),
+    },
+  });
 
-  const { createNote, sessionData } = useHelpers();
-
-  const { colorScheme } = useMantineColorScheme();
+  const isSubmitting = form.submitting || createNote.isPending;
 
   const editor = useEditor({
+    immediatelyRender: false,
     extensions: [
       StarterKit,
-      Underline,
-      Link,
       Highlight,
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       TextStyle,
       Color,
     ],
-    content: noteContent,
-    onUpdate: ({ editor }) => {
-      setNoteContent(editor.getHTML());
+    content,
+    editorProps: {
+      attributes: {
+        'aria-label': 'Note content',
+      },
+    },
+    onUpdate: ({ editor: currentEditor }) => {
+      const html = currentEditor.getHTML();
+      setContent(html);
+      form.setFieldValue('content', html);
     },
   });
 
+  // Start every open with a fresh form and the current workspace preselected.
+  useEffect(() => {
+    if (!opened) {
+      return;
+    }
+
+    form.setValues({
+      title: '',
+      topicId: getDefaultTopicId(topics, selectedTopicId),
+      content: '',
+    });
+    form.clearErrors();
+    form.resetTouched();
+    setContent('');
+    setMode('richtext');
+    setSubmitError(null);
+    editor?.commands.clearContent(false);
+  }, [opened, editor]);
+
+  useEffect(() => {
+    if (!editor) {
+      return;
+    }
+
+    const dom = editor.view.dom;
+    if (form.errors.content) {
+      dom.setAttribute('aria-invalid', 'true');
+      dom.setAttribute('aria-describedby', contentErrorId);
+    } else {
+      dom.removeAttribute('aria-invalid');
+      dom.removeAttribute('aria-describedby');
+    }
+  }, [editor, form.errors.content, contentErrorId]);
+
+  const handleClose = () => {
+    if (isSubmitting) {
+      return;
+    }
+    onClose();
+  };
+
+  const handleClear = () => {
+    form.setFieldValue('title', '');
+    form.setFieldValue('content', '');
+    form.clearErrors();
+    form.resetTouched();
+    setContent('');
+    setSubmitError(null);
+    editor?.commands.clearContent(false);
+    form.focusInput('title');
+  };
+
+  const handleSubmit = form.onSubmit(
+    async (values) => {
+      setSubmitError(null);
+
+      try {
+        await createNote.mutateAsync({
+          topicId: values.topicId,
+          title: values.title.trim(),
+          content: values.content.trim(),
+        });
+        onClose();
+      } catch (error) {
+        setSubmitError(
+          error instanceof Error && error.message
+            ? error.message
+            : 'Could not save the note. Please try again.',
+        );
+      }
+    },
+    (errors) => {
+      const [firstInvalidField] = Object.keys(errors);
+      if (firstInvalidField) {
+        form.focusInput(firstInvalidField);
+      }
+    },
+  );
+
   return (
-    <Stack spacing="md">
-      <Text size="lg" weight={700}>
-        Selected Topic:{' '}
-        <Mark>{selectedTopic?.title ?? 'Select a topic to create a note'}</Mark>
-      </Text>
-      <Text>Add your note title:</Text>
-      <Input
-        required
-        placeholder={
-          sessionData?.user === undefined
-            ? 'Sign in to create a note'
-            : 'Title*'
-        }
-        value={title}
-        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-          setTitle(e.currentTarget.value)
-        }
-        disabled={sessionData?.user === undefined}
-      />
-      <Tabs color="teal" defaultValue="richtext">
-        <Tabs.List grow>
-          <Tabs.Tab value="richtext" icon={<IconNotes size="0.8rem" />}>
-            Text Editor
-          </Tabs.Tab>
-          <Tabs.Tab value="markdown" icon={<IconMarkdown size="0.8rem" />}>
-            Markdown Editor
-          </Tabs.Tab>
-        </Tabs.List>
-        <Tabs.Panel value="markdown">
-          <CodeMirror
-            value={noteContent}
-            editable={Boolean(sessionData?.user)}
-            readOnly={!sessionData?.user}
-            theme={colorScheme === 'dark' ? 'dark' : 'light'}
-            width="100%"
-            height="35vh"
-            basicSetup={{
-              lineNumbers: true,
-              foldGutter: true,
-              dropCursor: false,
-              allowMultipleSelections: false,
-              indentOnInput: true,
-              bracketMatching: true,
-              closeBrackets: true,
-              searchKeymap: true,
-            }}
-            extensions={[
-              markdown({ base: markdownLanguage, codeLanguages: languages }),
-            ]}
-            onChange={(value: string) => setNoteContent(value)}
-            placeholder={
-              sessionData?.user === undefined
-                ? 'Sign in to write markdown'
-                : 'Write your markdown here...'
-            }
-          />
-        </Tabs.Panel>
-        <Tabs.Panel value="richtext">
-          <RichTextEditor
-            editor={editor}
-            h={'35vh'}
-            style={{ overflowY: 'auto' }}
+    <Modal
+      opened={opened}
+      onClose={handleClose}
+      size="xl"
+      closeOnClickOutside={!isSubmitting}
+      closeOnEscape={!isSubmitting}
+      withCloseButton={!isSubmitting}
+      title={
+        <div className={classes.headerMain}>
+          <span className={classes.headerIcon} aria-hidden="true">
+            <IconWriting size={18} />
+          </span>
+          <div>
+            <h2 className={classes.title}>New note</h2>
+            <p className={classes.subtitle}>
+              Capture an idea now. You can always come back and refine it.
+            </p>
+          </div>
+        </div>
+      }
+    >
+      <form className={classes.form} onSubmit={handleSubmit} noValidate>
+        {submitError ? (
+          <Alert
+            color="red"
+            variant="light"
+            radius="md"
+            icon={<IconAlertTriangle size={16} />}
+            role="alert"
           >
-            <RichTextEditor.Toolbar sticky>
-              <RichTextEditor.ControlsGroup>
-                <RichTextEditor.ColorPicker colors={pickColors} />
-                <RichTextEditor.Bold />
-                <RichTextEditor.Italic />
-                <RichTextEditor.Underline />
-                <RichTextEditor.Strikethrough />
-                <RichTextEditor.ClearFormatting />
-                <RichTextEditor.Highlight />
-                <RichTextEditor.Code />
-              </RichTextEditor.ControlsGroup>
+            {submitError}
+          </Alert>
+        ) : null}
 
-              <RichTextEditor.ControlsGroup>
-                <RichTextEditor.H1 />
-                <RichTextEditor.H2 />
-                <RichTextEditor.H3 />
-                <RichTextEditor.H4 />
-              </RichTextEditor.ControlsGroup>
+        <TextInput
+          {...form.getInputProps('title')}
+          label="Title"
+          placeholder="Give your note a short, clear title"
+          withAsterisk
+          required
+          maxLength={200}
+          autoComplete="off"
+          data-autofocus
+          className={classes.titleInput}
+        />
 
-              <RichTextEditor.ControlsGroup>
-                <RichTextEditor.Hr />
-                <RichTextEditor.BulletList />
-                <RichTextEditor.OrderedList />
-              </RichTextEditor.ControlsGroup>
+        <NativeSelect
+          {...form.getInputProps('topicId')}
+          label="Workspace"
+          description="Choose where this note will live."
+          data={topics.map((topic) => ({
+            value: topic.id,
+            label: topic.title,
+          }))}
+          withAsterisk
+          required
+          className={classes.select}
+        />
 
-              <RichTextEditor.ControlsGroup>
-                <RichTextEditor.Link />
-                <RichTextEditor.Unlink />
-              </RichTextEditor.ControlsGroup>
-
-              <RichTextEditor.ControlsGroup>
-                <RichTextEditor.AlignLeft />
-                <RichTextEditor.AlignCenter />
-                <RichTextEditor.AlignJustify />
-                <RichTextEditor.AlignRight />
-              </RichTextEditor.ControlsGroup>
-            </RichTextEditor.Toolbar>
-            {sessionData?.user === undefined ? null : (
-              <RichTextEditor.Content mih={'30vh'} />
-            )}
-          </RichTextEditor>
-        </Tabs.Panel>
-      </Tabs>
-      <Space />
-      <Grid justify="space-around" align="center">
-        <Grid.Col span={1}>
-          <Button
-            color="green"
-            radius="lg"
-            uppercase
-            variant="filled"
-            size="md"
-            onClick={() => {
-              createNote.mutate({
-                title,
-                content: noteContent,
-                topicId: selectedTopic?.id ?? '',
-              });
-              onSave({ title, content: noteContent });
-              setTitle('');
-              setNoteContent('');
+        <div>
+          <div className={classes.contentLabelRow}>
+            <Input.Label
+              id="note-content-label"
+              labelElement="div"
+              required
+              className={classes.contentLabel}
+            >
+              Content
+            </Input.Label>
+          </div>
+          <Tabs
+            value={mode}
+            onChange={(value) => setMode(value as EditorMode)}
+            unstyled
+            keepMounted={false}
+            aria-labelledby="note-content-label"
+            classNames={{
+              list: classes.tabsList,
+              tab: classes.tab,
+              panel: classes.panel,
             }}
-            disabled={
-              title.trim().length === 0 ||
-              noteContent.trim().length === 0 ||
-              sessionData?.user === undefined
-            }
           >
-            Save
-          </Button>
-        </Grid.Col>
-      </Grid>
-      <Space />
-    </Stack>
+            <Tabs.List aria-label="Editor mode">
+              <Tabs.Tab value="richtext" leftSection={<IconNotes size={14} />}>
+                Rich text
+              </Tabs.Tab>
+              <Tabs.Tab
+                value="markdown"
+                leftSection={<IconMarkdown size={14} />}
+              >
+                Markdown
+              </Tabs.Tab>
+            </Tabs.List>
+
+            <Tabs.Panel value="richtext">
+              <RichTextEditor editor={editor} className={classes.editorRoot}>
+                <RichTextEditor.Toolbar sticky>
+                  <RichTextEditor.ControlsGroup>
+                    <RichTextEditor.ColorPicker colors={pickColors} />
+                    <RichTextEditor.Bold />
+                    <RichTextEditor.Italic />
+                    <RichTextEditor.Underline />
+                    <RichTextEditor.Strikethrough />
+                    <RichTextEditor.ClearFormatting />
+                    <RichTextEditor.Highlight />
+                    <RichTextEditor.Code />
+                  </RichTextEditor.ControlsGroup>
+
+                  <RichTextEditor.ControlsGroup>
+                    <RichTextEditor.H1 />
+                    <RichTextEditor.H2 />
+                    <RichTextEditor.H3 />
+                    <RichTextEditor.H4 />
+                  </RichTextEditor.ControlsGroup>
+
+                  <RichTextEditor.ControlsGroup>
+                    <RichTextEditor.Hr />
+                    <RichTextEditor.BulletList />
+                    <RichTextEditor.OrderedList />
+                  </RichTextEditor.ControlsGroup>
+
+                  <RichTextEditor.ControlsGroup>
+                    <RichTextEditor.Link />
+                    <RichTextEditor.Unlink />
+                  </RichTextEditor.ControlsGroup>
+
+                  <RichTextEditor.ControlsGroup>
+                    <RichTextEditor.AlignLeft />
+                    <RichTextEditor.AlignCenter />
+                    <RichTextEditor.AlignJustify />
+                    <RichTextEditor.AlignRight />
+                  </RichTextEditor.ControlsGroup>
+                </RichTextEditor.Toolbar>
+                <RichTextEditor.Content
+                  data-path={`${NOTE_FORM_NAME}-content`}
+                  className={classes.content}
+                />
+              </RichTextEditor>
+            </Tabs.Panel>
+
+            <Tabs.Panel value="markdown">
+              <div
+                className={classes.codeMirror}
+                data-path={`${NOTE_FORM_NAME}-content`}
+              >
+                <CodeMirror
+                  value={content}
+                  editable={!isSubmitting}
+                  theme={colorScheme === 'dark' ? 'dark' : 'light'}
+                  width="100%"
+                  height="300px"
+                  basicSetup={{
+                    lineNumbers: true,
+                    foldGutter: true,
+                    dropCursor: false,
+                    allowMultipleSelections: false,
+                    indentOnInput: true,
+                    bracketMatching: true,
+                    closeBrackets: true,
+                    searchKeymap: true,
+                  }}
+                  extensions={[
+                    markdown({
+                      base: markdownLanguage,
+                      codeLanguages: languages,
+                    }),
+                  ]}
+                  onChange={(value: string) => {
+                    setContent(value);
+                    form.setFieldValue('content', value);
+                  }}
+                  placeholder="Write your markdown here..."
+                />
+              </div>
+            </Tabs.Panel>
+          </Tabs>
+          {form.errors.content ? (
+            <Input.Error id={contentErrorId} role="alert" mt={6}>
+              {form.errors.content}
+            </Input.Error>
+          ) : null}
+        </div>
+
+        <div className={classes.actions}>
+          <p className={classes.hint}>
+            Rich text and Markdown share the same note.
+          </p>
+          <Group gap="sm" className={classes.actionsRight}>
+            <Button
+              type="button"
+              variant="default"
+              onClick={handleClear}
+              disabled={isSubmitting}
+            >
+              Clear
+            </Button>
+            <Button
+              type="submit"
+              leftSection={<IconCheck size={16} />}
+              loading={isSubmitting}
+              className={classes.saveButton}
+            >
+              Save note
+            </Button>
+          </Group>
+        </div>
+      </form>
+    </Modal>
   );
 }
