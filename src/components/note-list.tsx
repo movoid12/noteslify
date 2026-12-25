@@ -13,6 +13,7 @@ export default function NoteList({
   isError,
   errorMessage,
   onRetry,
+  onEditNote,
   emptyTitle,
   emptyText,
   emptyAction,
@@ -22,6 +23,7 @@ export default function NoteList({
   isError: boolean;
   errorMessage?: string;
   onRetry?: () => void;
+  onEditNote?: (note: Note) => void;
   emptyTitle: string;
   emptyText: string;
   emptyAction?: ReactNode;
@@ -86,7 +88,7 @@ export default function NoteList({
     <ul className={classes.grid} aria-label="Notes">
       {notes.map((note) => (
         <li key={note.id}>
-          <NoteCard note={note} />
+          <NoteCard note={note} onEdit={onEditNote} />
         </li>
       ))}
     </ul>

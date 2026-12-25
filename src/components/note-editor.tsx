@@ -20,6 +20,7 @@ import {
   IconCheck,
   IconMarkdown,
   IconNotes,
+  IconPencil,
   IconWriting,
 } from '@tabler/icons-react';
 import Highlight from '@tiptap/extension-highlight';
@@ -30,11 +31,13 @@ import { StarterKit } from '@tiptap/starter-kit';
 import CodeMirror from '@uiw/react-codemirror';
 import { useEffect, useId, useState } from 'react';
 import { useNoteActions } from '~/hooks/use-notes';
-import type { Topic } from '~/types/workspace';
+import type { Note, Topic } from '~/types/workspace';
 import { pickColors } from '~/utils/markdown-config';
 import classes from './note-editor.module.css';
 
 type EditorMode = 'richtext' | 'markdown';
+
+export type NoteEditorTopic = Pick<Topic, 'id' | 'title'>;
 
 type NoteFormValues = {
   title: string;
@@ -44,11 +47,42 @@ type NoteFormValues = {
 
 const NOTE_FORM_NAME = 'note-editor';
 
-function getDefaultTopicId(topics: Topic[], selectedTopicId?: string | null) {
+function getDefaultTopicId(
+  topics: NoteEditorTopic[],
+  selectedTopicId?: string | null,
+) {
   if (selectedTopicId && topics.some((topic) => topic.id === selectedTopicId)) {
     return selectedTopicId;
   }
   return topics[0]?.id ?? '';
+}
+
+function getInitialFormValues(
+  note: Note | null | undefined,
+  topics: NoteEditorTopic[],
+  selectedTopicId?: string | null,
+): NoteFormValues {
+  if (note) {
+    return {
+      title: note.title,
+      topicId: note.topicId,
+      content: note.content,
+    };
+  }
+
+  return {
+    title: '',
+    topicId: getDefaultTopicId(topics, selectedTopicId),
+    content: '',
+  };
+}
+
+function getEditorMode(content: string): EditorMode {
+  const trimmed = content.trimStart();
+  if (!trimmed || trimmed.startsWith('<')) {
+    return 'richtext';
+  }
+  return 'markdown';
 }
 
 export default function NoteEditor({
@@ -56,15 +90,20 @@ export default function NoteEditor({
   onClose,
   topics,
   selectedTopicId,
+  note,
+  onSaved,
 }: {
   opened: boolean;
   onClose: () => void;
-  topics: Topic[];
+  topics: NoteEditorTopic[];
   selectedTopicId?: string | null;
+  note?: Note | null;
+  onSaved?: (note: Note) => void;
 }) {
-  const { createNote } = useNoteActions();
+  const { createNote, updateNote } = useNoteActions();
   const colorScheme = useComputedColorScheme('light');
   const contentErrorId = useId();
+  const isEditing = Boolean(note);
 
   const [content, setContent] = useState('');
   const [mode, setMode] = useState<EditorMode>('richtext');
@@ -72,11 +111,7 @@ export default function NoteEditor({
 
   const form = useForm<NoteFormValues>({
     name: NOTE_FORM_NAME,
-    initialValues: {
-      title: '',
-      topicId: getDefaultTopicId(topics, selectedTopicId),
-      content: '',
-    },
+    initialValues: getInitialFormValues(note, topics, selectedTopicId),
     validate: {
       title: isNotEmpty('Enter a note title.'),
       topicId: isNotEmpty('Choose a workspace for this note.'),
@@ -84,7 +119,8 @@ export default function NoteEditor({
     },
   });
 
-  const isSubmitting = form.submitting || createNote.isPending;
+  const isSubmitting =
+    form.submitting || createNote.isPending || updateNote.isPending;
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -108,24 +144,37 @@ export default function NoteEditor({
     },
   });
 
-  // Start every open with a fresh form and the current workspace preselected.
+  const syncEditorContent = (nextContent: string) => {
+    if (!editor) {
+      return;
+    }
+
+    if (nextContent.trim()) {
+      editor.commands.setContent(nextContent, { emitUpdate: false });
+    } else {
+      editor.commands.clearContent(false);
+    }
+  };
+
+  // Populate the form with the note being edited, or start fresh for a new one.
   useEffect(() => {
     if (!opened) {
       return;
     }
+    if (!editor) {
+      return;
+    }
 
-    form.setValues({
-      title: '',
-      topicId: getDefaultTopicId(topics, selectedTopicId),
-      content: '',
-    });
+    const initialValues = getInitialFormValues(note, topics, selectedTopicId);
+    form.setInitialValues(initialValues);
+    form.setValues(initialValues);
     form.clearErrors();
     form.resetTouched();
-    setContent('');
-    setMode('richtext');
+    setContent(initialValues.content);
+    setMode(getEditorMode(initialValues.content));
     setSubmitError(null);
-    editor?.commands.clearContent(false);
-  }, [opened, editor]);
+    syncEditorContent(initialValues.content);
+  }, [opened, editor, note?.id]);
 
   useEffect(() => {
     if (!editor) {
@@ -149,27 +198,37 @@ export default function NoteEditor({
     onClose();
   };
 
-  const handleClear = () => {
-    form.setFieldValue('title', '');
-    form.setFieldValue('content', '');
+  const handleReset = () => {
+    const values = getInitialFormValues(note, topics, selectedTopicId);
+    form.setValues(values);
     form.clearErrors();
     form.resetTouched();
-    setContent('');
+    setContent(values.content);
     setSubmitError(null);
-    editor?.commands.clearContent(false);
+    if (note) {
+      setMode(getEditorMode(values.content));
+    }
+    syncEditorContent(values.content);
     form.focusInput('title');
   };
 
   const handleSubmit = form.onSubmit(
     async (values) => {
       setSubmitError(null);
+      const noteInput = {
+        topicId: values.topicId,
+        title: values.title.trim(),
+        content: values.content.trim(),
+      };
 
       try {
-        await createNote.mutateAsync({
-          topicId: values.topicId,
-          title: values.title.trim(),
-          content: values.content.trim(),
-        });
+        const savedNote = note
+          ? await updateNote.mutateAsync({
+              id: note.id,
+              ...noteInput,
+            })
+          : await createNote.mutateAsync(noteInput);
+        onSaved?.(savedNote);
         onClose();
       } catch (error) {
         setSubmitError(
@@ -198,12 +257,16 @@ export default function NoteEditor({
       title={
         <div className={classes.headerMain}>
           <span className={classes.headerIcon} aria-hidden="true">
-            <IconWriting size={18} />
+            {isEditing ? <IconPencil size={18} /> : <IconWriting size={18} />}
           </span>
           <div>
-            <h2 className={classes.title}>New note</h2>
+            <h2 className={classes.title}>
+              {isEditing ? 'Edit note' : 'New note'}
+            </h2>
             <p className={classes.subtitle}>
-              Capture an idea now. You can always come back and refine it.
+              {isEditing
+                ? 'Update the title, workspace, or content of this note.'
+                : 'Capture an idea now. You can always come back and refine it.'}
             </p>
           </div>
         </div>
@@ -237,7 +300,11 @@ export default function NoteEditor({
         <NativeSelect
           {...form.getInputProps('topicId')}
           label="Workspace"
-          description="Choose where this note will live."
+          description={
+            isEditing
+              ? 'Move this note to another workspace if needed.'
+              : 'Choose where this note will live.'
+          }
           data={topics.map((topic) => ({
             value: topic.id,
             label: topic.title,
@@ -379,10 +446,10 @@ export default function NoteEditor({
             <Button
               type="button"
               variant="default"
-              onClick={handleClear}
+              onClick={handleReset}
               disabled={isSubmitting}
             >
-              Clear
+              {isEditing ? 'Reset' : 'Clear'}
             </Button>
             <Button
               type="submit"
@@ -390,7 +457,7 @@ export default function NoteEditor({
               loading={isSubmitting}
               className={classes.saveButton}
             >
-              Save note
+              {isEditing ? 'Save changes' : 'Save note'}
             </Button>
           </Group>
         </div>
