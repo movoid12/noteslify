@@ -40,10 +40,8 @@ function getInitials(name: string) {
 
 export default function AppHeader({
   navbar,
-  onReset,
 }: {
   navbar?: { opened: boolean; onToggle: () => void };
-  onReset?: () => void;
 }) {
   const { setColorScheme, colorScheme } = useMantineColorScheme();
   const mounted = useMounted();
