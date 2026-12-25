@@ -106,6 +106,7 @@ export const noteRouter = createTRPCRouter({
     .input(
       z.object({
         id: z.string().min(1),
+        topicId: z.string().min(1),
         title: noteTitle,
         content: noteContent,
       }),
@@ -124,13 +125,42 @@ export const noteRouter = createTRPCRouter({
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Note not found.' });
       }
 
+      const [destination] = await ctx.db
+        .select({ id: topics.id, title: topics.title })
+        .from(topics)
+        .where(
+          and(
+            eq(topics.id, input.topicId),
+            eq(topics.userId, ctx.session.user.id),
+          ),
+        )
+        .limit(1);
+
+      if (!destination) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Workspace not found.',
+        });
+      }
+
       const [updated] = await ctx.db
         .update(notes)
-        .set({ title: input.title, content: input.content })
+        .set({
+          title: input.title,
+          content: input.content,
+          topicId: input.topicId,
+        })
         .where(eq(notes.id, input.id))
         .returning();
 
-      return updated ?? null;
+      if (!updated) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Could not update the note.',
+        });
+      }
+
+      return { ...updated, topicTitle: destination.title };
     }),
 
   delete: protectedProcedure
