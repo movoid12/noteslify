@@ -13,6 +13,7 @@ import NoteEditor from '~/components/note-editor';
 import NoteList from '~/components/note-list';
 import { useNotes } from '~/hooks/use-notes';
 import { useTopics } from '~/hooks/use-topics';
+import { workspaceHref } from '~/lib/search-params';
 import type { Note, Topic } from '~/types/workspace';
 import classes from './topic-view.module.css';
 
@@ -24,7 +25,7 @@ export default function TopicView({ topic }: { topic: Topic }) {
   const [noteToEdit, setNoteToEdit] = useState<Note | null>(null);
   const [noteModalOpened, { open: openNoteModal, close: closeNoteModal }] =
     useDisclosure(false);
-  const workspaceHref = `/?topic=${encodeURIComponent(topic.id)}`;
+  const selectedWorkspaceHref = workspaceHref(topic.id);
 
   const openCreateNote = () => {
     setNoteToEdit(null);
@@ -48,7 +49,7 @@ export default function TopicView({ topic }: { topic: Topic }) {
         >
           Workspace
         </Button>
-        <Button component={Link} href={workspaceHref} size="sm">
+        <Button component={Link} href={selectedWorkspaceHref} size="sm">
           Open in workspace
         </Button>
       </div>

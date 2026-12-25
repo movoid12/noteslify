@@ -1,21 +1,20 @@
 import Head from 'next/head';
 import { useRouter } from 'next/router';
+import { useQueryState } from 'nuqs';
 import AppLayout from '~/components/layouts/app-layout';
 import LandingScreen from '~/components/layouts/landing-screen';
 import { WorkspaceSkeleton } from '~/components/ui/loading-state';
 import WorkspaceHome from '~/components/workspace-home';
 import { useAppSession } from '~/hooks/use-app-session';
 import { useMounted } from '~/hooks/use-mounted';
+import { topicIdParser } from '~/lib/search-params';
 
 export default function Home() {
   const router = useRouter();
   const mounted = useMounted();
   const { user, isPending } = useAppSession();
 
-  const rawTopic = Array.isArray(router.query.topic)
-    ? router.query.topic[0]
-    : router.query.topic;
-  const selectedTopicId = rawTopic ?? null;
+  const [selectedTopicId] = useQueryState('topic', topicIdParser);
 
   return (
     <>

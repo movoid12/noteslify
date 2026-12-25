@@ -9,6 +9,7 @@ import {
   QueryClientProvider,
 } from '@tanstack/react-query';
 import type { AppType } from 'next/app';
+import { NuqsAdapter } from 'nuqs/adapters/next/pages';
 import { useState } from 'react';
 import type { Session } from '~/lib/clients';
 import { cssVariablesResolver, theme } from '~/theme';
@@ -22,21 +23,23 @@ const MyApp: AppType<{
   const [trpcClient] = useState(makeTrpcClient);
 
   return (
-    <div className="app-root">
-      <MantineProvider
-        theme={theme}
-        cssVariablesResolver={cssVariablesResolver}
-        defaultColorScheme="auto"
-      >
-        <QueryClientProvider client={queryClient}>
-          <TRPCProvider trpcClient={trpcClient} queryClient={queryClient}>
-            <HydrationBoundary state={pageProps.trpcState}>
-              <Component {...pageProps} />
-            </HydrationBoundary>
-          </TRPCProvider>
-        </QueryClientProvider>
-      </MantineProvider>
-    </div>
+    <NuqsAdapter>
+      <div className="app-root">
+        <MantineProvider
+          theme={theme}
+          cssVariablesResolver={cssVariablesResolver}
+          defaultColorScheme="auto"
+        >
+          <QueryClientProvider client={queryClient}>
+            <TRPCProvider trpcClient={trpcClient} queryClient={queryClient}>
+              <HydrationBoundary state={pageProps.trpcState}>
+                <Component {...pageProps} />
+              </HydrationBoundary>
+            </TRPCProvider>
+          </QueryClientProvider>
+        </MantineProvider>
+      </div>
+    </NuqsAdapter>
   );
 };
 

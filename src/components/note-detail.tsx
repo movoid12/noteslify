@@ -14,6 +14,7 @@ import remarkGfm from 'remark-gfm';
 import BackButton from '~/components/buttons/back-button';
 import NoteEditor from '~/components/note-editor';
 import { useTopics } from '~/hooks/use-topics';
+import { workspaceHref } from '~/lib/search-params';
 import type { Note } from '~/types/workspace';
 import { useMarkdownComponents } from '~/utils/markdown-config';
 import classes from './note-detail.module.css';
@@ -26,7 +27,7 @@ export function NoteDetail({ note }: { note: Note }) {
   const { data: topicsData } = useTopics();
   const [editOpened, { open: openEdit, close: closeEdit }] =
     useDisclosure(false);
-  const topicHref = `/?topic=${encodeURIComponent(note.topicId)}`;
+  const topicHref = workspaceHref(note.topicId);
   const topics = topicsData?.some((topic) => topic.id === note.topicId)
     ? topicsData
     : [{ id: note.topicId, title: note.topicTitle }, ...(topicsData ?? [])];
