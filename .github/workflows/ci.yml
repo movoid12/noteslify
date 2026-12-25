@@ -73,11 +73,11 @@ jobs:
           scan-ref: .
           scanners: vuln,secret,misconfig
           severity: HIGH,CRITICAL
-          ignore-unfixed: 'true'
+          ignore-unfixed: "true"
           format: template
           template: "@.github/trivy/report.md.tpl"
           output: trivy-report.md
-          exit-code: '1'
+          exit-code: "1"
           hide-progress: true
           version: v0.77.0
 
@@ -126,11 +126,11 @@ jobs:
           scan-ref: .
           scanners: vuln,secret,misconfig
           severity: HIGH,CRITICAL
-          ignore-unfixed: 'false'
+          ignore-unfixed: "false"
           format: template
           template: "@.github/trivy/report.md.tpl"
           output: trivy-report.md
-          exit-code: '0'
+          exit-code: "0"
           hide-progress: true
           version: v0.77.0
 

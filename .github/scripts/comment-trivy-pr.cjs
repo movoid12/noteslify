@@ -8,11 +8,13 @@ module.exports = async ({ github, context, core }) => {
   try {
     report = fs.readFileSync('trivy-report.md', 'utf8').trim();
   } catch {
-    report = '## Trivy Security Scan Report\n\nThe scan did not produce a report. See the workflow logs for details.';
+    report =
+      '## Trivy Security Scan Report\n\nThe scan did not produce a report. See the workflow logs for details.';
   }
 
   if (!report) {
-    report = '## Trivy Security Scan Report\n\nThe scan returned an empty report. See the workflow logs for details.';
+    report =
+      '## Trivy Security Scan Report\n\nThe scan returned an empty report. See the workflow logs for details.';
   }
 
   let body = `${marker}\n${report}\n\n---\n[View full workflow run and report artifact](${runUrl})`;
@@ -23,36 +25,43 @@ module.exports = async ({ github, context, core }) => {
   }
 
   const { owner, repo } = context.repo;
-  const issue_number = context.payload.pull_request.number;
+  const issueNumber = context.payload.pull_request.number;
 
   try {
     const comments = await github.paginate(github.rest.issues.listComments, {
       owner,
       repo,
-      issue_number,
+      // biome-ignore lint/style/useNamingConvention: GitHub REST API parameter name
+      issue_number: issueNumber,
+      // biome-ignore lint/style/useNamingConvention: GitHub REST API parameter name
       per_page: 100,
     });
 
     const existing = comments.find(
-      (comment) => comment.user?.type === 'Bot' && comment.body?.includes(marker),
+      (comment) =>
+        comment.user?.type === 'Bot' && comment.body?.includes(marker),
     );
 
     if (existing) {
       await github.rest.issues.updateComment({
         owner,
         repo,
+        // biome-ignore lint/style/useNamingConvention: GitHub REST API parameter name
         comment_id: existing.id,
         body,
       });
-      core.info(`Updated existing Trivy comment ${existing.id} on PR #${issue_number}.`);
+      core.info(
+        `Updated existing Trivy comment ${existing.id} on PR #${issueNumber}.`,
+      );
     } else {
       await github.rest.issues.createComment({
         owner,
         repo,
-        issue_number,
+        // biome-ignore lint/style/useNamingConvention: GitHub REST API parameter name
+        issue_number: issueNumber,
         body,
       });
-      core.info(`Created Trivy comment on PR #${issue_number}.`);
+      core.info(`Created Trivy comment on PR #${issueNumber}.`);
     }
   } catch (error) {
     core.warning(
