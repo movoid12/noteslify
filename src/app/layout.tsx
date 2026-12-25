@@ -4,7 +4,7 @@ import '~/styles/globals.css';
 
 import { ColorSchemeScript, mantineHtmlProps } from '@mantine/core';
 import type { Metadata } from 'next';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { inter, interTight } from '~/fonts';
 import Providers from './providers';
 
@@ -42,7 +42,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ColorSchemeScript defaultColorScheme="auto" />
       </head>
       <body>
-        <Providers>{children}</Providers>
+        <Suspense fallback={<div className="app-root" aria-busy="true" />}>
+          <Providers>{children}</Providers>
+        </Suspense>
       </body>
     </html>
   );
