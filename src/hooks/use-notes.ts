@@ -1,5 +1,11 @@
+import { mutationOptions } from '@next-safe-action/adapter-tanstack-query';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAppSession } from '~/hooks/use-app-session';
+import {
+  createNote as createNoteAction,
+  deleteNote as deleteNoteAction,
+  updateNote as updateNoteAction,
+} from '~/server/actions/note-actions';
 import { useTRPC } from '~/utils/api';
 
 export const useNotes = (
@@ -38,19 +44,19 @@ export const useNoteActions = () => {
   };
 
   const createNote = useMutation(
-    trpc.note.create.mutationOptions({
+    mutationOptions(createNoteAction, {
       onSuccess: invalidateNotes,
     }),
   );
 
   const updateNote = useMutation(
-    trpc.note.update.mutationOptions({
+    mutationOptions(updateNoteAction, {
       onSuccess: invalidateNotes,
     }),
   );
 
   const deleteNote = useMutation(
-    trpc.note.delete.mutationOptions({
+    mutationOptions(deleteNoteAction, {
       onSuccess: invalidateNotes,
     }),
   );

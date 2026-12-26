@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import ConfirmModal from '~/components/modals/confirm-modal';
 import { useNoteActions } from '~/hooks/use-notes';
+import { getActionErrorMessage } from '~/lib/action-errors';
 import type { Note } from '~/types/workspace';
 import classes from './note-card.module.css';
 
@@ -65,7 +66,9 @@ export default function NoteCard({
           setModalOpen(false);
         },
         onError: (error) => {
-          setDeleteError(error.message || 'Could not delete the note.');
+          setDeleteError(
+            getActionErrorMessage(error, 'Could not delete the note.'),
+          );
         },
       },
     );

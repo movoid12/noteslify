@@ -31,6 +31,10 @@ import { StarterKit } from '@tiptap/starter-kit';
 import CodeMirror from '@uiw/react-codemirror';
 import { useEffect, useId, useState } from 'react';
 import { useNoteActions } from '~/hooks/use-notes';
+import {
+  getActionErrorMessage,
+  getActionFieldErrors,
+} from '~/lib/action-errors';
 import type { Note, Topic } from '~/types/workspace';
 import { pickColors } from '~/utils/markdown-config';
 import classes from './note-editor.module.css';
@@ -231,10 +235,24 @@ export default function NoteEditor({
         onSaved?.(savedNote);
         onClose();
       } catch (error) {
+        const fieldErrors = getActionFieldErrors(error, [
+          'title',
+          'topicId',
+          'content',
+        ] as const);
+        if (fieldErrors) {
+          form.setErrors(fieldErrors);
+          const [firstInvalidField] = Object.keys(fieldErrors);
+          if (firstInvalidField) {
+            form.focusInput(firstInvalidField);
+          }
+          return;
+        }
         setSubmitError(
-          error instanceof Error && error.message
-            ? error.message
-            : 'Could not save the note. Please try again.',
+          getActionErrorMessage(
+            error,
+            'Could not save the note. Please try again.',
+          ),
         );
       }
     },

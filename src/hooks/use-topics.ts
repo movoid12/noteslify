@@ -1,5 +1,11 @@
+import { mutationOptions } from '@next-safe-action/adapter-tanstack-query';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAppSession } from '~/hooks/use-app-session';
+import {
+  createTopic as createTopicAction,
+  deleteTopic as deleteTopicAction,
+  updateTopic as updateTopicAction,
+} from '~/server/actions/topic-actions';
 import { useTRPC } from '~/utils/api';
 
 export const useTopics = () => {
@@ -21,19 +27,19 @@ export const useTopicActions = () => {
   };
 
   const createTopic = useMutation(
-    trpc.topic.create.mutationOptions({
+    mutationOptions(createTopicAction, {
       onSuccess: invalidateTopics,
     }),
   );
 
   const updateTopic = useMutation(
-    trpc.topic.update.mutationOptions({
+    mutationOptions(updateTopicAction, {
       onSuccess: invalidateTopics,
     }),
   );
 
   const deleteTopic = useMutation(
-    trpc.topic.delete.mutationOptions({
+    mutationOptions(deleteTopicAction, {
       onSuccess: () => {
         invalidateTopics();
         void queryClient.invalidateQueries(trpc.note.pathFilter());

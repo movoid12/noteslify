@@ -14,16 +14,4 @@ describe('topicRouter', () => {
       code: 'UNAUTHORIZED',
     });
   });
-
-  it('validates topic titles before reaching the database', async () => {
-    await expect(
-      caller({ user: { id: 'user-1' } }).create({ title: '   ' }),
-    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
-  });
-
-  it('requires an id when updating a topic', async () => {
-    await expect(
-      caller({ user: { id: 'user-1' } }).update({ id: '', title: 'Notes' }),
-    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
-  });
 });

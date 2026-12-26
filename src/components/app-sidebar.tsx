@@ -25,6 +25,7 @@ import { useQueryState } from 'nuqs';
 import { type FormEvent, useState } from 'react';
 import ConfirmModal from '~/components/modals/confirm-modal';
 import { useTopicActions, useTopics } from '~/hooks/use-topics';
+import { getActionErrorMessage } from '~/lib/action-errors';
 import { topicIdParser, workspaceHref } from '~/lib/search-params';
 import type { Topic } from '~/types/workspace';
 import classes from './app-sidebar.module.css';
@@ -95,7 +96,9 @@ export default function AppSidebar({
           onNavigate?.();
         },
         onError: (error) => {
-          setCreateError(error.message || 'Could not create the workspace.');
+          setCreateError(
+            getActionErrorMessage(error, 'Could not create the workspace.'),
+          );
         },
       },
     );
@@ -135,7 +138,9 @@ export default function AppSidebar({
           setTopicToRename(null);
         },
         onError: (error) => {
-          setRenameError(error.message || 'Could not rename the workspace.');
+          setRenameError(
+            getActionErrorMessage(error, 'Could not rename the workspace.'),
+          );
         },
       },
     );
@@ -171,7 +176,9 @@ export default function AppSidebar({
           }
         },
         onError: (error) => {
-          setDeleteError(error.message || 'Could not delete the workspace.');
+          setDeleteError(
+            getActionErrorMessage(error, 'Could not delete the workspace.'),
+          );
         },
       },
     );
