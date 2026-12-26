@@ -23,7 +23,7 @@ describe('noteRouter', () => {
 
   it('rejects an empty workspace filter', async () => {
     await expect(
-      caller({ user: { id: 'user-1' } }).getAll({ topicId: '   ' }),
+      caller({ user: { id: 'user-1' } }).getAll({ workspaceId: '   ' }),
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
   });
 });

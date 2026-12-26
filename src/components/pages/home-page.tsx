@@ -7,12 +7,12 @@ import { WorkspaceSkeleton } from '~/components/ui/loading-state';
 import WorkspaceHome from '~/components/workspace-home';
 import { useAppSession } from '~/hooks/use-app-session';
 import { useMounted } from '~/hooks/use-mounted';
-import { topicIdParser } from '~/lib/search-params';
+import { workspaceIdParser } from '~/lib/search-params';
 
 export default function HomePage() {
   const mounted = useMounted();
   const { user, isPending } = useAppSession();
-  const [selectedTopicId] = useQueryState('topic', topicIdParser);
+  const [selectedWorkspaceId] = useQueryState('workspace', workspaceIdParser);
 
   if (!mounted || isPending) {
     return (
@@ -32,7 +32,7 @@ export default function HomePage() {
 
   return (
     <AppLayout withNavbar>
-      <WorkspaceHome selectedTopicId={selectedTopicId} />
+      <WorkspaceHome selectedWorkspaceId={selectedWorkspaceId} />
     </AppLayout>
   );
 }

@@ -8,13 +8,13 @@ import {
   deleteNoteInputSchema,
   updateNoteInputSchema,
 } from '~/lib/validation';
-import { notes, topics } from '~/server/db/schema';
+import { notes, workspaces } from '~/server/db/schema';
 
 const noteReturning = {
   id: notes.id,
   title: notes.title,
   content: notes.content,
-  topicId: notes.topicId,
+  workspaceId: notes.workspaceId,
   createdAt: notes.createdAt,
   updatedAt: notes.updatedAt,
 };
@@ -22,18 +22,18 @@ const noteReturning = {
 export const createNote = authActionClient
   .inputSchema(createNoteInputSchema)
   .action(async ({ parsedInput, ctx }) => {
-    const [topic] = await ctx.db
-      .select({ id: topics.id, title: topics.title })
-      .from(topics)
+    const [workspace] = await ctx.db
+      .select({ id: workspaces.id, title: workspaces.title })
+      .from(workspaces)
       .where(
         and(
-          eq(topics.id, parsedInput.topicId),
-          eq(topics.userId, ctx.session.user.id),
+          eq(workspaces.id, parsedInput.workspaceId),
+          eq(workspaces.userId, ctx.session.user.id),
         ),
       )
       .limit(1);
 
-    if (!topic) {
+    if (!workspace) {
       returnServerError('Workspace not found.');
     }
 
@@ -42,7 +42,7 @@ export const createNote = authActionClient
       .values({
         title: parsedInput.title,
         content: parsedInput.content,
-        topicId: parsedInput.topicId,
+        workspaceId: parsedInput.workspaceId,
       })
       .returning(noteReturning);
 
@@ -50,19 +50,19 @@ export const createNote = authActionClient
       returnServerError('Could not save the note.');
     }
 
-    return { ...inserted, topicTitle: topic.title };
+    return { ...inserted, workspaceTitle: workspace.title };
   });
 
 export const updateNote = authActionClient
   .inputSchema(updateNoteInputSchema)
   .action(async ({ parsedInput, ctx }) => {
     const [destination] = await ctx.db
-      .select({ id: topics.id, title: topics.title })
-      .from(topics)
+      .select({ id: workspaces.id, title: workspaces.title })
+      .from(workspaces)
       .where(
         and(
-          eq(topics.id, parsedInput.topicId),
-          eq(topics.userId, ctx.session.user.id),
+          eq(workspaces.id, parsedInput.workspaceId),
+          eq(workspaces.userId, ctx.session.user.id),
         ),
       )
       .limit(1);
@@ -76,30 +76,30 @@ export const updateNote = authActionClient
       .set({
         title: parsedInput.title,
         content: parsedInput.content,
-        topicId: parsedInput.topicId,
+        workspaceId: parsedInput.workspaceId,
       })
       .where(
         and(
           eq(notes.id, parsedInput.id),
           exists(
             ctx.db
-              .select({ id: topics.id })
-              .from(topics)
+              .select({ id: workspaces.id })
+              .from(workspaces)
               .where(
                 and(
-                  eq(topics.id, notes.topicId),
-                  eq(topics.userId, ctx.session.user.id),
+                  eq(workspaces.id, notes.workspaceId),
+                  eq(workspaces.userId, ctx.session.user.id),
                 ),
               ),
           ),
           exists(
             ctx.db
-              .select({ id: topics.id })
-              .from(topics)
+              .select({ id: workspaces.id })
+              .from(workspaces)
               .where(
                 and(
-                  eq(topics.id, parsedInput.topicId),
-                  eq(topics.userId, ctx.session.user.id),
+                  eq(workspaces.id, parsedInput.workspaceId),
+                  eq(workspaces.userId, ctx.session.user.id),
                 ),
               ),
           ),
@@ -111,7 +111,7 @@ export const updateNote = authActionClient
       returnServerError('Note not found.');
     }
 
-    return { ...updated, topicTitle: destination.title };
+    return { ...updated, workspaceTitle: destination.title };
   });
 
 export const deleteNote = authActionClient
@@ -124,12 +124,12 @@ export const deleteNote = authActionClient
           eq(notes.id, parsedInput.id),
           exists(
             ctx.db
-              .select({ id: topics.id })
-              .from(topics)
+              .select({ id: workspaces.id })
+              .from(workspaces)
               .where(
                 and(
-                  eq(topics.id, notes.topicId),
-                  eq(topics.userId, ctx.session.user.id),
+                  eq(workspaces.id, notes.workspaceId),
+                  eq(workspaces.userId, ctx.session.user.id),
                 ),
               ),
           ),

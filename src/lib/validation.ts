@@ -16,7 +16,7 @@ export const noteIdSchema = z
   .trim()
   .min(1, 'Missing note identifier.');
 
-export const topicTitleSchema = z
+export const workspaceTitleSchema = z
   .string()
   .trim()
   .min(1, 'Enter a workspace name.')
@@ -33,21 +33,21 @@ export const noteContentSchema = z
   .trim()
   .min(1, 'Write something in your note.');
 
-export const createTopicInputSchema = z.object({
-  title: topicTitleSchema,
+export const createWorkspaceInputSchema = z.object({
+  title: workspaceTitleSchema,
 });
 
-export const updateTopicInputSchema = z.object({
+export const updateWorkspaceInputSchema = z.object({
   id: workspaceIdSchema,
-  title: topicTitleSchema,
+  title: workspaceTitleSchema,
 });
 
-export const deleteTopicInputSchema = z.object({
+export const deleteWorkspaceInputSchema = z.object({
   id: workspaceIdSchema,
 });
 
 export const getNotesInputSchema = z.object({
-  topicId: workspaceIdSchema.optional(),
+  workspaceId: workspaceIdSchema.optional(),
 });
 
 export const getNoteInputSchema = z.object({
@@ -55,14 +55,14 @@ export const getNoteInputSchema = z.object({
 });
 
 export const createNoteInputSchema = z.object({
-  topicId: workspaceIdSchema,
+  workspaceId: workspaceIdSchema,
   title: noteTitleSchema,
   content: noteContentSchema,
 });
 
 export const updateNoteInputSchema = z.object({
   id: noteIdSchema,
-  topicId: workspaceIdSchema,
+  workspaceId: workspaceIdSchema,
   title: noteTitleSchema,
   content: noteContentSchema,
 });
@@ -71,9 +71,9 @@ export const deleteNoteInputSchema = z.object({
   id: noteIdSchema,
 });
 
-export type CreateTopicInput = z.infer<typeof createTopicInputSchema>;
-export type UpdateTopicInput = z.infer<typeof updateTopicInputSchema>;
-export type DeleteTopicInput = z.infer<typeof deleteTopicInputSchema>;
+export type CreateWorkspaceInput = z.infer<typeof createWorkspaceInputSchema>;
+export type UpdateWorkspaceInput = z.infer<typeof updateWorkspaceInputSchema>;
+export type DeleteWorkspaceInput = z.infer<typeof deleteWorkspaceInputSchema>;
 export type GetNotesInput = z.infer<typeof getNotesInputSchema>;
 export type GetNoteInput = z.infer<typeof getNoteInputSchema>;
 export type CreateNoteInput = z.infer<typeof createNoteInputSchema>;

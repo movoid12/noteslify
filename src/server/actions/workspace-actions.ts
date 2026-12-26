@@ -4,22 +4,22 @@ import { and, eq } from 'drizzle-orm';
 import { returnServerError } from 'next-safe-action';
 import { authActionClient } from '~/lib/safe-action';
 import {
-  createTopicInputSchema,
-  deleteTopicInputSchema,
-  updateTopicInputSchema,
+  createWorkspaceInputSchema,
+  deleteWorkspaceInputSchema,
+  updateWorkspaceInputSchema,
 } from '~/lib/validation';
-import { notes, topics } from '~/server/db/schema';
+import { notes, workspaces } from '~/server/db/schema';
 
-export const createTopic = authActionClient
-  .inputSchema(createTopicInputSchema)
+export const createWorkspace = authActionClient
+  .inputSchema(createWorkspaceInputSchema)
   .action(async ({ parsedInput, ctx }) => {
     const [created] = await ctx.db
-      .insert(topics)
+      .insert(workspaces)
       .values({
         title: parsedInput.title,
         userId: ctx.session.user.id,
       })
-      .returning({ id: topics.id, title: topics.title });
+      .returning({ id: workspaces.id, title: workspaces.title });
 
     if (!created) {
       returnServerError('Could not create the workspace.');
@@ -28,19 +28,19 @@ export const createTopic = authActionClient
     return created;
   });
 
-export const updateTopic = authActionClient
-  .inputSchema(updateTopicInputSchema)
+export const updateWorkspace = authActionClient
+  .inputSchema(updateWorkspaceInputSchema)
   .action(async ({ parsedInput, ctx }) => {
     const [updated] = await ctx.db
-      .update(topics)
+      .update(workspaces)
       .set({ title: parsedInput.title })
       .where(
         and(
-          eq(topics.id, parsedInput.id),
-          eq(topics.userId, ctx.session.user.id),
+          eq(workspaces.id, parsedInput.id),
+          eq(workspaces.userId, ctx.session.user.id),
         ),
       )
-      .returning({ id: topics.id, title: topics.title });
+      .returning({ id: workspaces.id, title: workspaces.title });
 
     if (!updated) {
       returnServerError('Workspace not found.');
@@ -49,28 +49,28 @@ export const updateTopic = authActionClient
     return updated;
   });
 
-export const deleteTopic = authActionClient
-  .inputSchema(deleteTopicInputSchema)
+export const deleteWorkspace = authActionClient
+  .inputSchema(deleteWorkspaceInputSchema)
   .action(async ({ parsedInput, ctx }) => {
-    const [topic] = await ctx.db
-      .select({ id: topics.id })
-      .from(topics)
+    const [workspace] = await ctx.db
+      .select({ id: workspaces.id })
+      .from(workspaces)
       .where(
         and(
-          eq(topics.id, parsedInput.id),
-          eq(topics.userId, ctx.session.user.id),
+          eq(workspaces.id, parsedInput.id),
+          eq(workspaces.userId, ctx.session.user.id),
         ),
       )
       .limit(1);
 
-    if (!topic) {
+    if (!workspace) {
       returnServerError('Workspace not found.');
     }
 
     // Delete child notes first so this stays safe even without a database
     // cascade constraint on older deployments.
-    await ctx.db.delete(notes).where(eq(notes.topicId, parsedInput.id));
-    await ctx.db.delete(topics).where(eq(topics.id, parsedInput.id));
+    await ctx.db.delete(notes).where(eq(notes.workspaceId, parsedInput.id));
+    await ctx.db.delete(workspaces).where(eq(workspaces.id, parsedInput.id));
 
     return { id: parsedInput.id };
   });

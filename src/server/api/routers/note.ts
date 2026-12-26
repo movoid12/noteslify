@@ -1,32 +1,32 @@
 import { TRPCError } from '@trpc/server';
 import { and, desc, eq } from 'drizzle-orm';
 import { getNoteInputSchema, getNotesInputSchema } from '~/lib/validation';
-import { notes, topics } from '~/server/db/schema';
+import { notes, workspaces } from '~/server/db/schema';
 import { createTRPCRouter, protectedProcedure } from '../trpc';
 
 const noteSelection = {
   id: notes.id,
   title: notes.title,
   content: notes.content,
-  topicId: notes.topicId,
+  workspaceId: notes.workspaceId,
   createdAt: notes.createdAt,
   updatedAt: notes.updatedAt,
-  topicTitle: topics.title,
+  workspaceTitle: workspaces.title,
 };
 
 export const noteRouter = createTRPCRouter({
   getAll: protectedProcedure
     .input(getNotesInputSchema)
     .query(async ({ ctx, input }) => {
-      const filters = [eq(topics.userId, ctx.session.user.id)];
-      if (input.topicId) {
-        filters.push(eq(notes.topicId, input.topicId));
+      const filters = [eq(workspaces.userId, ctx.session.user.id)];
+      if (input.workspaceId) {
+        filters.push(eq(notes.workspaceId, input.workspaceId));
       }
 
       return await ctx.db
         .select(noteSelection)
         .from(notes)
-        .innerJoin(topics, eq(notes.topicId, topics.id))
+        .innerJoin(workspaces, eq(notes.workspaceId, workspaces.id))
         .where(and(...filters))
         .orderBy(desc(notes.updatedAt));
     }),
@@ -37,11 +37,11 @@ export const noteRouter = createTRPCRouter({
       const [note] = await ctx.db
         .select(noteSelection)
         .from(notes)
-        .innerJoin(topics, eq(notes.topicId, topics.id))
+        .innerJoin(workspaces, eq(notes.workspaceId, workspaces.id))
         .where(
           and(
             eq(notes.id, input.noteId),
-            eq(topics.userId, ctx.session.user.id),
+            eq(workspaces.userId, ctx.session.user.id),
           ),
         )
         .limit(1);

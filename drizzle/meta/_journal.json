@@ -8,6 +8,13 @@
       "when": 1748451277728,
       "tag": "0000_outstanding_risque",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798314228022,
+      "tag": "0001_rename_topics_to_workspaces",
+      "breakpoints": true
     }
   ]
 }

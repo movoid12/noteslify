@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
   createNoteInputSchema,
-  deleteTopicInputSchema,
+  deleteWorkspaceInputSchema,
   noteTitleSchema,
-  topicTitleSchema,
-  updateTopicInputSchema,
+  updateWorkspaceInputSchema,
+  workspaceTitleSchema,
 } from './validation';
 
 describe('validation schemas', () => {
   it('trims workspace names and rejects blank or overly long ones', () => {
-    expect(topicTitleSchema.parse('  Personal  ')).toBe('Personal');
-    expect(topicTitleSchema.safeParse('   ').success).toBe(false);
-    expect(topicTitleSchema.safeParse('a'.repeat(81)).success).toBe(false);
+    expect(workspaceTitleSchema.parse('  Personal  ')).toBe('Personal');
+    expect(workspaceTitleSchema.safeParse('   ').success).toBe(false);
+    expect(workspaceTitleSchema.safeParse('a'.repeat(81)).success).toBe(false);
   });
 
   it('trims note titles and rejects blank or overly long ones', () => {
@@ -23,12 +23,12 @@ describe('validation schemas', () => {
   it('normalizes valid note input', () => {
     expect(
       createNoteInputSchema.parse({
-        topicId: '  topic-1  ',
+        workspaceId: '  workspace-1  ',
         title: '  First note  ',
         content: '  Hello world  ',
       }),
     ).toEqual({
-      topicId: 'topic-1',
+      workspaceId: 'workspace-1',
       title: 'First note',
       content: 'Hello world',
     });
@@ -37,14 +37,17 @@ describe('validation schemas', () => {
   it('rejects empty note content and identifiers', () => {
     expect(
       createNoteInputSchema.safeParse({
-        topicId: 'topic-1',
+        workspaceId: 'workspace-1',
         title: 'Title',
         content: '   ',
       }).success,
     ).toBe(false);
-    expect(deleteTopicInputSchema.safeParse({ id: '   ' }).success).toBe(false);
+    expect(deleteWorkspaceInputSchema.safeParse({ id: '   ' }).success).toBe(
+      false,
+    );
     expect(
-      updateTopicInputSchema.safeParse({ id: 'topic-1', title: '   ' }).success,
+      updateWorkspaceInputSchema.safeParse({ id: 'workspace-1', title: '   ' })
+        .success,
     ).toBe(false);
   });
 });

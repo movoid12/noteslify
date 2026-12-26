@@ -35,48 +35,51 @@ import {
   getActionErrorMessage,
   getActionFieldErrors,
 } from '~/lib/action-errors';
-import type { Note, Topic } from '~/types/workspace';
+import type { Note, Workspace } from '~/types/workspace';
 import { pickColors } from '~/utils/markdown-config';
 import classes from './note-editor.module.css';
 
 type EditorMode = 'richtext' | 'markdown';
 
-export type NoteEditorTopic = Pick<Topic, 'id' | 'title'>;
+export type NoteEditorWorkspace = Pick<Workspace, 'id' | 'title'>;
 
 type NoteFormValues = {
   title: string;
-  topicId: string;
+  workspaceId: string;
   content: string;
 };
 
 const NOTE_FORM_NAME = 'note-editor';
 
-function getDefaultTopicId(
-  topics: NoteEditorTopic[],
-  selectedTopicId?: string | null,
+function getDefaultWorkspaceId(
+  workspaces: NoteEditorWorkspace[],
+  selectedWorkspaceId?: string | null,
 ) {
-  if (selectedTopicId && topics.some((topic) => topic.id === selectedTopicId)) {
-    return selectedTopicId;
+  if (
+    selectedWorkspaceId &&
+    workspaces.some((workspace) => workspace.id === selectedWorkspaceId)
+  ) {
+    return selectedWorkspaceId;
   }
-  return topics[0]?.id ?? '';
+  return workspaces[0]?.id ?? '';
 }
 
 function getInitialFormValues(
   note: Note | null | undefined,
-  topics: NoteEditorTopic[],
-  selectedTopicId?: string | null,
+  workspaces: NoteEditorWorkspace[],
+  selectedWorkspaceId?: string | null,
 ): NoteFormValues {
   if (note) {
     return {
       title: note.title,
-      topicId: note.topicId,
+      workspaceId: note.workspaceId,
       content: note.content,
     };
   }
 
   return {
     title: '',
-    topicId: getDefaultTopicId(topics, selectedTopicId),
+    workspaceId: getDefaultWorkspaceId(workspaces, selectedWorkspaceId),
     content: '',
   };
 }
@@ -92,15 +95,15 @@ function getEditorMode(content: string): EditorMode {
 export default function NoteEditor({
   opened,
   onClose,
-  topics,
-  selectedTopicId,
+  workspaces,
+  selectedWorkspaceId,
   note,
   onSaved,
 }: {
   opened: boolean;
   onClose: () => void;
-  topics: NoteEditorTopic[];
-  selectedTopicId?: string | null;
+  workspaces: NoteEditorWorkspace[];
+  selectedWorkspaceId?: string | null;
   note?: Note | null;
   onSaved?: (note: Note) => void;
 }) {
@@ -115,10 +118,10 @@ export default function NoteEditor({
 
   const form = useForm<NoteFormValues>({
     name: NOTE_FORM_NAME,
-    initialValues: getInitialFormValues(note, topics, selectedTopicId),
+    initialValues: getInitialFormValues(note, workspaces, selectedWorkspaceId),
     validate: {
       title: isNotEmpty('Enter a note title.'),
-      topicId: isNotEmpty('Choose a workspace for this note.'),
+      workspaceId: isNotEmpty('Choose a workspace for this note.'),
       content: isNotEmptyHTML('Write something in your note.'),
     },
   });
@@ -169,7 +172,11 @@ export default function NoteEditor({
       return;
     }
 
-    const initialValues = getInitialFormValues(note, topics, selectedTopicId);
+    const initialValues = getInitialFormValues(
+      note,
+      workspaces,
+      selectedWorkspaceId,
+    );
     form.setInitialValues(initialValues);
     form.setValues(initialValues);
     form.clearErrors();
@@ -203,7 +210,7 @@ export default function NoteEditor({
   };
 
   const handleReset = () => {
-    const values = getInitialFormValues(note, topics, selectedTopicId);
+    const values = getInitialFormValues(note, workspaces, selectedWorkspaceId);
     form.setValues(values);
     form.clearErrors();
     form.resetTouched();
@@ -220,7 +227,7 @@ export default function NoteEditor({
     async (values) => {
       setSubmitError(null);
       const noteInput = {
-        topicId: values.topicId,
+        workspaceId: values.workspaceId,
         title: values.title.trim(),
         content: values.content.trim(),
       };
@@ -237,7 +244,7 @@ export default function NoteEditor({
       } catch (error) {
         const fieldErrors = getActionFieldErrors(error, [
           'title',
-          'topicId',
+          'workspaceId',
           'content',
         ] as const);
         if (fieldErrors) {
@@ -316,16 +323,16 @@ export default function NoteEditor({
         />
 
         <NativeSelect
-          {...form.getInputProps('topicId')}
+          {...form.getInputProps('workspaceId')}
           label="Workspace"
           description={
             isEditing
               ? 'Move this note to another workspace if needed.'
               : 'Choose where this note will live.'
           }
-          data={topics.map((topic) => ({
-            value: topic.id,
-            label: topic.title,
+          data={workspaces.map((workspace) => ({
+            value: workspace.id,
+            label: workspace.title,
           }))}
           withAsterisk
           required

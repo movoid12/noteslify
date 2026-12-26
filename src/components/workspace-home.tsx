@@ -10,7 +10,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import NoteEditor from '~/components/note-editor';
 import NoteList from '~/components/note-list';
 import { useNotes } from '~/hooks/use-notes';
-import { useTopics } from '~/hooks/use-topics';
+import { useWorkspaces } from '~/hooks/use-workspaces';
 import { noteSearchParser } from '~/lib/search-params';
 import type { Note } from '~/types/workspace';
 import classes from './workspace-home.module.css';
@@ -18,24 +18,26 @@ import classes from './workspace-home.module.css';
 dayjs.extend(relativeTime);
 
 export default function WorkspaceHome({
-  selectedTopicId,
+  selectedWorkspaceId,
 }: {
-  selectedTopicId: string | null;
+  selectedWorkspaceId: string | null;
 }) {
-  const { data: topicsData, isPending: topicsPending } = useTopics();
-  const topics = topicsData ?? [];
+  const { data: workspacesData, isPending: workspacesPending } =
+    useWorkspaces();
+  const workspaces = workspacesData ?? [];
 
-  const selectedTopic = selectedTopicId
-    ? topics.find((topic) => topic.id === selectedTopicId)
+  const selectedWorkspace = selectedWorkspaceId
+    ? workspaces.find((workspace) => workspace.id === selectedWorkspaceId)
     : undefined;
 
   // If the query string names a workspace that does not exist, fall back to all
   // notes instead of leaving the view stuck on an empty result.
-  const effectiveTopicId = selectedTopicId
-    ? (selectedTopic?.id ?? (topicsPending ? selectedTopicId : undefined))
+  const effectiveWorkspaceId = selectedWorkspaceId
+    ? (selectedWorkspace?.id ??
+      (workspacesPending ? selectedWorkspaceId : undefined))
     : undefined;
 
-  const notesQuery = useNotes(effectiveTopicId);
+  const notesQuery = useNotes(effectiveWorkspaceId);
   const notes = notesQuery.data ?? [];
 
   const [search, setSearch] = useQueryState(
@@ -74,7 +76,10 @@ export default function WorkspaceHome({
     );
   }, [notes, normalizedSearch]);
 
-  const totalNotes = topics.reduce((sum, topic) => sum + topic.noteCount, 0);
+  const totalNotes = workspaces.reduce(
+    (sum, workspace) => sum + workspace.noteCount,
+    0,
+  );
   const latestNote = notes[0];
 
   const countLabel = notesQuery.isPending
@@ -87,13 +92,13 @@ export default function WorkspaceHome({
 
   const emptyTitle = hasSearch
     ? 'No notes found'
-    : selectedTopic
-      ? `No notes in ${selectedTopic.title} yet`
+    : selectedWorkspace
+      ? `No notes in ${selectedWorkspace.title} yet`
       : 'Your first note is waiting';
 
   const emptyText = hasSearch
     ? `No notes match “${deferredSearch.trim()}”. Try a different word or clear the search.`
-    : selectedTopic
+    : selectedWorkspace
       ? 'Write a note and it will appear here, filed under this workspace.'
       : 'Start a new note and it will show up here for quick access.';
 
@@ -101,7 +106,7 @@ export default function WorkspaceHome({
     <Button variant="default" size="sm" onClick={() => setSearch('')}>
       Clear search
     </Button>
-  ) : topics.length > 0 ? (
+  ) : workspaces.length > 0 ? (
     <Button
       variant="default"
       size="sm"
@@ -118,15 +123,15 @@ export default function WorkspaceHome({
         <div>
           <p className={classes.kicker}>Workspace</p>
           <h1 className={classes.title}>
-            {selectedTopic ? selectedTopic.title : 'All notes'}
+            {selectedWorkspace ? selectedWorkspace.title : 'All notes'}
           </h1>
           <p className={classes.subtitle}>
-            {selectedTopic
-              ? `Everything filed under ${selectedTopic.title}.`
+            {selectedWorkspace
+              ? `Everything filed under ${selectedWorkspace.title}.`
               : 'Everything you have written, in one calm place.'}
           </p>
         </div>
-        {topics.length > 0 ? (
+        {workspaces.length > 0 ? (
           <Button
             leftSection={<IconPlus size={16} />}
             onClick={openCreateNote}
@@ -140,7 +145,7 @@ export default function WorkspaceHome({
       <section className={classes.stats} aria-label="Workspace summary">
         <div className={classes.stat} data-tone="mint">
           <span className={classes.statLabel}>Total notes</span>
-          {topicsPending ? (
+          {workspacesPending ? (
             <Skeleton height={28} width={44} radius="sm" mt={4} />
           ) : (
             <span className={classes.statValue}>{totalNotes}</span>
@@ -149,10 +154,10 @@ export default function WorkspaceHome({
         </div>
         <div className={classes.stat} data-tone="butter">
           <span className={classes.statLabel}>Workspaces</span>
-          {topicsPending ? (
+          {workspacesPending ? (
             <Skeleton height={28} width={44} radius="sm" mt={4} />
           ) : (
-            <span className={classes.statValue}>{topics.length}</span>
+            <span className={classes.statValue}>{workspaces.length}</span>
           )}
           <span className={classes.statDetail}>organizing your notes</span>
         </div>
@@ -171,13 +176,13 @@ export default function WorkspaceHome({
         </div>
       </section>
 
-      {topicsPending && topics.length === 0 ? (
+      {workspacesPending && workspaces.length === 0 ? (
         <div className={classes.composerRegion}>
           <Paper className={classes.composerPlaceholder} withBorder={false}>
             <Skeleton height={96} radius="md" />
           </Paper>
         </div>
-      ) : topics.length === 0 ? (
+      ) : workspaces.length === 0 ? (
         <div className={classes.composerRegion}>
           <Paper className={classes.emptyComposer} withBorder={false}>
             <span className={classes.emptyComposerIcon} aria-hidden="true">
@@ -200,8 +205,8 @@ export default function WorkspaceHome({
         <div className={classes.notesHeader}>
           <div>
             <h2 id="notes-heading" className={classes.notesHeading}>
-              {selectedTopic
-                ? `Notes in ${selectedTopic.title}`
+              {selectedWorkspace
+                ? `Notes in ${selectedWorkspace.title}`
                 : 'Recent notes'}
             </h2>
             <p className={classes.notesCount}>{countLabel}</p>
@@ -248,9 +253,11 @@ export default function WorkspaceHome({
       <NoteEditor
         opened={noteModalOpened}
         onClose={closeNoteModal}
-        topics={topics}
-        selectedTopicId={
-          noteToEdit?.topicId ?? selectedTopic?.id ?? selectedTopicId
+        workspaces={workspaces}
+        selectedWorkspaceId={
+          noteToEdit?.workspaceId ??
+          selectedWorkspace?.id ??
+          selectedWorkspaceId
         }
         note={noteToEdit}
       />

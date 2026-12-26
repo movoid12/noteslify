@@ -20,7 +20,7 @@ import classes from './note-card.module.css';
 dayjs.extend(relativeTime);
 
 const noteHref = (note: Note) =>
-  `/topics/${encodeURIComponent(note.topicTitle || 'notes')}/notes/${note.id}`;
+  `/workspaces/${encodeURIComponent(note.workspaceTitle || 'notes')}/notes/${note.id}`;
 
 function getExcerpt(content: string) {
   const text = content
@@ -118,9 +118,9 @@ export default function NoteCard({
 
         <div className={classes.meta}>
           <div className={classes.metaLeft}>
-            <span className={classes.topicBadge}>
+            <span className={classes.workspaceBadge}>
               <IconHash size={12} aria-hidden="true" />
-              {note.topicTitle}
+              {note.workspaceTitle}
             </span>
             <Tooltip
               label={updatedExact}

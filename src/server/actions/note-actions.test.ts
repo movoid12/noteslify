@@ -27,7 +27,7 @@ describe('note actions', () => {
     getSession.mockResolvedValue(null);
 
     const result = await createNote({
-      topicId: 'topic-1',
+      workspaceId: 'workspace-1',
       title: 'Title',
       content: 'Body',
     });
@@ -40,7 +40,7 @@ describe('note actions', () => {
     getSession.mockResolvedValue({ user: { id: 'user-1' } });
 
     const result = await createNote({
-      topicId: 'topic-1',
+      workspaceId: 'workspace-1',
       title: '   ',
       content: 'Body',
     });
