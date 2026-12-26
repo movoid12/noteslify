@@ -1,0 +1,40 @@
+name: Database Migrations
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "drizzle/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Apply pending migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install pnpm 📦
+        uses: pnpm/setup@v3
+        with:
+          runtime: node@26
+
+      - name: Install dependencies 📦
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply pending migrations
+        run: pnpm exec drizzle-kit migrate --config drizzle.migrate.config.ts
+        env:
+          # Neon: use the direct (non-pooler) connection string for migrations.
+          # Falls back to DATABASE_URL if NEON_DATABASE_URL is not configured.
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL || secrets.DATABASE_URL }}
