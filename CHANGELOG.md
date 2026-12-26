@@ -1,0 +1,9 @@
+# Changelog
+
+## [0.2.0](https://github.com/movoid12/noteslify/compare/v0.1.0...v0.2.0) (2026-12-25)
+
+
+### Features
+
+* **layout:** add markdown and yaml formatter configurations ([ca482c5](https://github.com/movoid12/noteslify/commit/ca482c5c8e53ec6aa88f4481d8ce84b4f4a778e7))
+* **layout:** add reset layout sizes functionality to AppHeader ([#33](https://github.com/movoid12/noteslify/issues/33)) ([e5afec1](https://github.com/movoid12/noteslify/commit/e5afec1d414450a0e2554a8b295d9e1bc767fe6e))
