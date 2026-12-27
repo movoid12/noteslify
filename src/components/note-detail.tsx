@@ -7,23 +7,18 @@ import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import ReactMarkdown from 'react-markdown';
-import rehypeRaw from 'rehype-raw';
-import rehypeSanitize from 'rehype-sanitize';
-import remarkGfm from 'remark-gfm';
 import BackButton from '~/components/buttons/back-button';
+import NoteContentPreview from '~/components/note-content-preview';
 import NoteEditor from '~/components/note-editor';
 import { useWorkspaces } from '~/hooks/use-workspaces';
 import { workspaceHref } from '~/lib/search-params';
 import type { Note } from '~/types/workspace';
-import { useMarkdownComponents } from '~/utils/markdown-config';
 import classes from './note-detail.module.css';
 
 dayjs.extend(relativeTime);
 
 export function NoteDetail({ note }: { note: Note }) {
   const router = useRouter();
-  const markdownComponents = useMarkdownComponents();
   const { data: workspacesData } = useWorkspaces();
   const [editOpened, { open: openEdit, close: closeEdit }] =
     useDisclosure(false);
@@ -83,15 +78,7 @@ export function NoteDetail({ note }: { note: Note }) {
         <div className={classes.divider} />
 
         {note.content.trim() ? (
-          <div className="prose">
-            <ReactMarkdown
-              components={markdownComponents}
-              remarkPlugins={[remarkGfm]}
-              rehypePlugins={[rehypeRaw, rehypeSanitize]}
-            >
-              {note.content}
-            </ReactMarkdown>
-          </div>
+          <NoteContentPreview content={note.content} />
         ) : (
           <p className={classes.empty}>
             This note does not have any content yet.

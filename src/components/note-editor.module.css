@@ -230,6 +230,23 @@
   text-underline-offset: 2px;
 }
 
+.editorRoot .content :global(.ProseMirror u) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.editorRoot .content :global(.ProseMirror mark) {
+  padding: 0.05em 0.2em;
+  border-radius: 3px;
+  background-color: var(--app-tint-butter);
+  color: var(--app-ink);
+}
+
+.editorRoot .content :global(.ProseMirror s) {
+  text-decoration: line-through;
+}
+
 .editorRoot .content :global(.ProseMirror code) {
   padding: 0.12em 0.35em;
   border-radius: var(--mantine-radius-xs);
