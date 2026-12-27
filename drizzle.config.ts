@@ -8,6 +8,7 @@ if (!databaseUrl) {
 
 export default {
   schema: './src/server/db/schema.ts',
+  out: './drizzle',
   dialect: 'postgresql',
   dbCredentials: {
     url: databaseUrl,

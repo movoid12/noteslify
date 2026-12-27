@@ -71,7 +71,7 @@ export const verification = pgTable('verification', {
 //   user: one(user, { fields: [verification.identifier], references: [user.email] }),
 // }));
 
-export const topics = pgTable('topics', {
+export const workspaces = pgTable('workspaces', {
   id: text('id')
     .primaryKey()
     .notNull()
@@ -99,24 +99,24 @@ export const notes = pgTable('notes', {
     .$onUpdate(() => new Date()),
   title: text('title').notNull(),
   content: text('content').notNull(),
-  topicId: text('topicId')
+  workspaceId: text('workspaceId')
     .notNull()
-    .references(() => topics.id, { onDelete: 'cascade' }),
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
 });
 
 // Relations
 
-export const topicsRelations = relations(topics, ({ one, many }) => ({
+export const workspacesRelations = relations(workspaces, ({ one, many }) => ({
   user: one(user, {
-    fields: [topics.userId],
+    fields: [workspaces.userId],
     references: [user.id],
   }),
   notes: many(notes),
 }));
 
 export const notesRelations = relations(notes, ({ one }) => ({
-  topic: one(topics, {
-    fields: [notes.topicId],
-    references: [topics.id],
+  workspace: one(workspaces, {
+    fields: [notes.workspaceId],
+    references: [workspaces.id],
   }),
 }));
