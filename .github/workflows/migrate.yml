@@ -1,0 +1,48 @@
+name: Database Migrations
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "drizzle/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Apply pending migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Apply pending migrations
+        run: |
+          DRIZZLE_KIT_VERSION=$(node -p "require('./package.json').devDependencies['drizzle-kit']")
+          DRIZZLE_ORM_VERSION=$(node -p "require('./package.json').dependencies['drizzle-orm']")
+          NEON_VERSION=$(node -p "require('./package.json').dependencies['@neondatabase/serverless']")
+
+          # Install only the packages drizzle-kit needs at runtime instead of the
+          # full app dependency tree. drizzle.config.ts does not import app code.
+          npx --yes \
+            --package="drizzle-kit@${DRIZZLE_KIT_VERSION}" \
+            --package="drizzle-orm@${DRIZZLE_ORM_VERSION}" \
+            --package="@neondatabase/serverless@${NEON_VERSION}" \
+            drizzle-kit migrate
+        env:
+          # Neon: use the direct (non-pooler) connection string for migrations.
+          # Falls back to DATABASE_URL if NEON_DATABASE_URL is not configured.
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL || secrets.DATABASE_URL }}
