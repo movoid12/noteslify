@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/movoid12/noteslify/compare/v0.2.0...v0.3.0) (2026-12-27)
+
+
+### Features
+
+* add database migration workflow and configuration ([#35](https://github.com/movoid12/noteslify/issues/35)) ([688260b](https://github.com/movoid12/noteslify/commit/688260b150a71b298d696365a4706eedf5955284))
+
 ## [0.2.0](https://github.com/movoid12/noteslify/compare/v0.1.0...v0.2.0) (2026-12-25)
 
 
