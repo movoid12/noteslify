@@ -33,11 +33,6 @@ jobs:
       - name: Install dependencies 📦
         run: pnpm install --no-frozen-lockfile
 
-      - name: Setup Biome CLI
-        uses: biomejs/setup-biome@v2
-        with:
-          version: latest
-
       - name: Run type check ✅
         run: pnpm typecheck
 
