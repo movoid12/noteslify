@@ -1,12 +1,16 @@
 import type { Config } from 'drizzle-kit';
 
-import { env } from '~/env';
+const databaseUrl = process.env.DATABASE_URL;
+
+if (!databaseUrl) {
+  throw new Error('DATABASE_URL is required');
+}
 
 export default {
   schema: './src/server/db/schema.ts',
   out: './drizzle',
   dialect: 'postgresql',
   dbCredentials: {
-    url: env.DATABASE_URL,
+    url: databaseUrl,
   },
 } satisfies Config;
