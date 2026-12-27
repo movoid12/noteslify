@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["**", "!./drizzle"]
+    "includes": ["**", "!/drizzle"]
   },
   "vcs": {
     "enabled": true,
@@ -20,7 +20,7 @@
         "useSimplifiedLogicExpression": "warn"
       },
       "correctness": {
-        "noConstantMathMinMaxClamp": "error",
+        "noConstantMathMinMaxClamp": "error", 
         "noUnusedImports": "error",
         "noUnusedVariables": "error",
         "useHookAtTopLevel": "error"
