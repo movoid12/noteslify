@@ -14,7 +14,6 @@ import {
   useComputedColorScheme,
 } from '@mantine/core';
 import { isNotEmpty, isNotEmptyHTML, useForm } from '@mantine/form';
-import { RichTextEditor } from '@mantine/tiptap';
 import {
   IconAlertTriangle,
   IconCheck,
@@ -23,20 +22,15 @@ import {
   IconPencil,
   IconWriting,
 } from '@tabler/icons-react';
-import Highlight from '@tiptap/extension-highlight';
-import TextAlign from '@tiptap/extension-text-align';
-import { Color, TextStyle } from '@tiptap/extension-text-style';
-import { useEditor } from '@tiptap/react';
-import { StarterKit } from '@tiptap/starter-kit';
 import CodeMirror from '@uiw/react-codemirror';
 import { useEffect, useId, useState } from 'react';
+import NoteRichTextEditor from '~/components/note-rich-text-editor';
 import { useNoteActions } from '~/hooks/use-notes';
 import {
   getActionErrorMessage,
   getActionFieldErrors,
 } from '~/lib/action-errors';
 import type { Note, Workspace } from '~/types/workspace';
-import { pickColors } from '~/utils/markdown-config';
 import classes from './note-editor.module.css';
 
 type EditorMode = 'richtext' | 'markdown';
@@ -112,8 +106,14 @@ export default function NoteEditor({
   const contentErrorId = useId();
   const isEditing = Boolean(note);
 
-  const [content, setContent] = useState('');
-  const [mode, setMode] = useState<EditorMode>('richtext');
+  const [content, setContent] = useState(
+    () => getInitialFormValues(note, workspaces, selectedWorkspaceId).content,
+  );
+  const [mode, setMode] = useState<EditorMode>(() =>
+    getEditorMode(
+      getInitialFormValues(note, workspaces, selectedWorkspaceId).content,
+    ),
+  );
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const form = useForm<NoteFormValues>({
@@ -129,46 +129,9 @@ export default function NoteEditor({
   const isSubmitting =
     form.submitting || createNote.isPending || updateNote.isPending;
 
-  const editor = useEditor({
-    immediatelyRender: false,
-    extensions: [
-      StarterKit,
-      Highlight,
-      TextAlign.configure({ types: ['heading', 'paragraph'] }),
-      TextStyle,
-      Color,
-    ],
-    content,
-    editorProps: {
-      attributes: {
-        'aria-label': 'Note content',
-      },
-    },
-    onUpdate: ({ editor: currentEditor }) => {
-      const html = currentEditor.getHTML();
-      setContent(html);
-      form.setFieldValue('content', html);
-    },
-  });
-
-  const syncEditorContent = (nextContent: string) => {
-    if (!editor) {
-      return;
-    }
-
-    if (nextContent.trim()) {
-      editor.commands.setContent(nextContent, { emitUpdate: false });
-    } else {
-      editor.commands.clearContent(false);
-    }
-  };
-
   // Populate the form with the note being edited, or start fresh for a new one.
   useEffect(() => {
     if (!opened) {
-      return;
-    }
-    if (!editor) {
       return;
     }
 
@@ -184,23 +147,7 @@ export default function NoteEditor({
     setContent(initialValues.content);
     setMode(getEditorMode(initialValues.content));
     setSubmitError(null);
-    syncEditorContent(initialValues.content);
-  }, [opened, editor, note?.id]);
-
-  useEffect(() => {
-    if (!editor) {
-      return;
-    }
-
-    const dom = editor.view.dom;
-    if (form.errors.content) {
-      dom.setAttribute('aria-invalid', 'true');
-      dom.setAttribute('aria-describedby', contentErrorId);
-    } else {
-      dom.removeAttribute('aria-invalid');
-      dom.removeAttribute('aria-describedby');
-    }
-  }, [editor, form.errors.content, contentErrorId]);
+  }, [opened, note?.id]);
 
   const handleClose = () => {
     if (isSubmitting) {
@@ -219,7 +166,6 @@ export default function NoteEditor({
     if (note) {
       setMode(getEditorMode(values.content));
     }
-    syncEditorContent(values.content);
     form.focusInput('title');
   };
 
@@ -375,49 +321,17 @@ export default function NoteEditor({
             </Tabs.List>
 
             <Tabs.Panel value="richtext">
-              <RichTextEditor editor={editor} className={classes.editorRoot}>
-                <RichTextEditor.Toolbar sticky>
-                  <RichTextEditor.ControlsGroup>
-                    <RichTextEditor.ColorPicker colors={pickColors} />
-                    <RichTextEditor.Bold />
-                    <RichTextEditor.Italic />
-                    <RichTextEditor.Underline />
-                    <RichTextEditor.Strikethrough />
-                    <RichTextEditor.ClearFormatting />
-                    <RichTextEditor.Highlight />
-                    <RichTextEditor.Code />
-                  </RichTextEditor.ControlsGroup>
-
-                  <RichTextEditor.ControlsGroup>
-                    <RichTextEditor.H1 />
-                    <RichTextEditor.H2 />
-                    <RichTextEditor.H3 />
-                    <RichTextEditor.H4 />
-                  </RichTextEditor.ControlsGroup>
-
-                  <RichTextEditor.ControlsGroup>
-                    <RichTextEditor.Hr />
-                    <RichTextEditor.BulletList />
-                    <RichTextEditor.OrderedList />
-                  </RichTextEditor.ControlsGroup>
-
-                  <RichTextEditor.ControlsGroup>
-                    <RichTextEditor.Link />
-                    <RichTextEditor.Unlink />
-                  </RichTextEditor.ControlsGroup>
-
-                  <RichTextEditor.ControlsGroup>
-                    <RichTextEditor.AlignLeft />
-                    <RichTextEditor.AlignCenter />
-                    <RichTextEditor.AlignJustify />
-                    <RichTextEditor.AlignRight />
-                  </RichTextEditor.ControlsGroup>
-                </RichTextEditor.Toolbar>
-                <RichTextEditor.Content
-                  data-path={`${NOTE_FORM_NAME}-content`}
-                  className={classes.content}
-                />
-              </RichTextEditor>
+              <NoteRichTextEditor
+                value={content}
+                onChange={(nextContent) => {
+                  setContent(nextContent);
+                  form.setFieldValue('content', nextContent);
+                }}
+                disabled={isSubmitting}
+                hasError={Boolean(form.errors.content)}
+                errorId={contentErrorId}
+                dataPath={`${NOTE_FORM_NAME}-content`}
+              />
             </Tabs.Panel>
 
             <Tabs.Panel value="markdown">
