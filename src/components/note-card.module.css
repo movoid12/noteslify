@@ -93,7 +93,7 @@
   min-width: 0;
 }
 
-.topicBadge {
+.workspaceBadge {
   display: inline-flex;
   align-items: center;
   gap: 4px;

@@ -15,19 +15,15 @@ describe('noteRouter', () => {
     });
   });
 
-  it('rejects blank note titles before reaching the database', async () => {
-    await expect(
-      caller({ user: { id: 'user-1' } }).create({
-        topicId: 'topic-1',
-        title: '   ',
-        content: 'Body',
-      }),
-    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
-  });
-
   it('requires a note id when fetching a note', async () => {
     await expect(
       caller({ user: { id: 'user-1' } }).get({ noteId: '' }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
+  it('rejects an empty workspace filter', async () => {
+    await expect(
+      caller({ user: { id: 'user-1' } }).getAll({ workspaceId: '   ' }),
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
   });
 });

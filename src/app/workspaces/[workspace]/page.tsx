@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import TopicPage from '~/components/pages/topic-page';
+import WorkspacePage from '~/components/pages/workspace-page';
 
 export const metadata: Metadata = {
   title: 'Workspace',
@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 export default async function Page({
   params,
 }: {
-  params: Promise<{ topic: string }>;
+  params: Promise<{ workspace: string }>;
 }) {
-  const { topic } = await params;
-  return <TopicPage topic={topic} />;
+  const { workspace } = await params;
+  return <WorkspacePage workspace={workspace} />;
 }

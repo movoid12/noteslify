@@ -12,20 +12,22 @@ import { type ReactNode, useState } from 'react';
 import NoteEditor from '~/components/note-editor';
 import NoteList from '~/components/note-list';
 import { useNotes } from '~/hooks/use-notes';
-import { useTopics } from '~/hooks/use-topics';
+import { useWorkspaces } from '~/hooks/use-workspaces';
 import { workspaceHref } from '~/lib/search-params';
-import type { Note, Topic } from '~/types/workspace';
-import classes from './topic-view.module.css';
+import type { Note, Workspace } from '~/types/workspace';
+import classes from './workspace-view.module.css';
 
-export default function TopicView({ topic }: { topic: Topic }) {
-  const notesQuery = useNotes(topic.id);
+export default function WorkspaceView({ workspace }: { workspace: Workspace }) {
+  const notesQuery = useNotes(workspace.id);
   const notes = notesQuery.data ?? [];
-  const { data: topicsData } = useTopics();
-  const availableTopics = topicsData?.length ? topicsData : [topic];
+  const { data: workspacesData } = useWorkspaces();
+  const availableWorkspaces = workspacesData?.length
+    ? workspacesData
+    : [workspace];
   const [noteToEdit, setNoteToEdit] = useState<Note | null>(null);
   const [noteModalOpened, { open: openNoteModal, close: closeNoteModal }] =
     useDisclosure(false);
-  const selectedWorkspaceHref = workspaceHref(topic.id);
+  const selectedWorkspaceHref = workspaceHref(workspace.id);
 
   const openCreateNote = () => {
     setNoteToEdit(null);
@@ -56,14 +58,17 @@ export default function TopicView({ topic }: { topic: Topic }) {
 
       <header>
         <p className={classes.kicker}>Workspace</p>
-        <h1 className={classes.title}>{topic.title}</h1>
+        <h1 className={classes.title}>{workspace.title}</h1>
         <p className={classes.subtitle}>
-          {topic.noteCount} {topic.noteCount === 1 ? 'note' : 'notes'} in this
-          workspace.
+          {workspace.noteCount} {workspace.noteCount === 1 ? 'note' : 'notes'}{' '}
+          in this workspace.
         </p>
       </header>
 
-      <section className={classes.notes} aria-label={`Notes in ${topic.title}`}>
+      <section
+        className={classes.notes}
+        aria-label={`Notes in ${workspace.title}`}
+      >
         <NoteList
           notes={notes}
           isPending={notesQuery.isPending}
@@ -71,7 +76,7 @@ export default function TopicView({ topic }: { topic: Topic }) {
           errorMessage={notesQuery.error?.message}
           onRetry={() => void notesQuery.refetch()}
           onEditNote={openEditNote}
-          emptyTitle={`No notes in ${topic.title} yet`}
+          emptyTitle={`No notes in ${workspace.title} yet`}
           emptyText="Write a note and it will appear here, filed under this workspace."
           emptyAction={
             <Button
@@ -89,15 +94,15 @@ export default function TopicView({ topic }: { topic: Topic }) {
       <NoteEditor
         opened={noteModalOpened}
         onClose={closeNoteModal}
-        topics={availableTopics}
-        selectedTopicId={noteToEdit?.topicId ?? topic.id}
+        workspaces={availableWorkspaces}
+        selectedWorkspaceId={noteToEdit?.workspaceId ?? workspace.id}
         note={noteToEdit}
       />
     </div>
   );
 }
 
-export function TopicPlaceholder({
+export function WorkspacePlaceholder({
   title,
   text,
   children,

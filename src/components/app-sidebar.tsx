@@ -24,14 +24,15 @@ import { useRouter } from 'next/navigation';
 import { useQueryState } from 'nuqs';
 import { type FormEvent, useState } from 'react';
 import ConfirmModal from '~/components/modals/confirm-modal';
-import { useTopicActions, useTopics } from '~/hooks/use-topics';
-import { topicIdParser, workspaceHref } from '~/lib/search-params';
-import type { Topic } from '~/types/workspace';
+import { useWorkspaceActions, useWorkspaces } from '~/hooks/use-workspaces';
+import { getActionErrorMessage } from '~/lib/action-errors';
+import { workspaceHref, workspaceIdParser } from '~/lib/search-params';
+import type { Workspace } from '~/types/workspace';
 import classes from './app-sidebar.module.css';
 
 const tones = ['mint', 'peach', 'butter', 'sage'] as const;
 
-function TopicsSkeleton() {
+function WorkspacesSkeleton() {
   return (
     <Stack gap={6} px={10} py={4} aria-hidden="true">
       {[0, 1, 2].map((item) => (
@@ -47,36 +48,49 @@ export default function AppSidebar({
   onNavigate?: () => void;
 }) {
   const router = useRouter();
-  const { data: topics = [], isPending, isError, refetch } = useTopics();
-  const { createTopic, updateTopic, deleteTopic } = useTopicActions();
+  const {
+    data: workspaces = [],
+    isPending,
+    isError,
+    refetch,
+  } = useWorkspaces();
+  const { createWorkspace, updateWorkspace, deleteWorkspace } =
+    useWorkspaceActions();
 
-  const [rawTopicParam] = useQueryState('topic', topicIdParser);
-  const matchedTopic = rawTopicParam
-    ? topics.find(
-        (topic) =>
-          topic.id === rawTopicParam ||
-          topic.title.toLowerCase() === rawTopicParam.toLowerCase(),
+  const [rawWorkspaceParam] = useQueryState('workspace', workspaceIdParser);
+  const matchedWorkspace = rawWorkspaceParam
+    ? workspaces.find(
+        (workspace) =>
+          workspace.id === rawWorkspaceParam ||
+          workspace.title.toLowerCase() === rawWorkspaceParam.toLowerCase(),
       )
     : undefined;
-  const selectedTopicId = rawTopicParam
-    ? (matchedTopic?.id ?? rawTopicParam)
+  const selectedWorkspaceId = rawWorkspaceParam
+    ? (matchedWorkspace?.id ?? rawWorkspaceParam)
     : null;
 
-  const totalNotes = topics.reduce((sum, topic) => sum + topic.noteCount, 0);
+  const totalNotes = workspaces.reduce(
+    (sum, workspace) => sum + workspace.noteCount,
+    0,
+  );
 
-  const [newTopic, setNewTopic] = useState('');
+  const [newWorkspace, setNewWorkspace] = useState('');
   const [createError, setCreateError] = useState<string | null>(null);
 
-  const [topicToRename, setTopicToRename] = useState<Topic | null>(null);
+  const [workspaceToRename, setWorkspaceToRename] = useState<Workspace | null>(
+    null,
+  );
   const [renameValue, setRenameValue] = useState('');
   const [renameError, setRenameError] = useState<string | null>(null);
 
-  const [topicToDelete, setTopicToDelete] = useState<Topic | null>(null);
+  const [workspaceToDelete, setWorkspaceToDelete] = useState<Workspace | null>(
+    null,
+  );
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const handleCreate = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const title = newTopic.trim();
+    const title = newWorkspace.trim();
 
     if (!title) {
       setCreateError('Enter a workspace name.');
@@ -84,40 +98,42 @@ export default function AppSidebar({
     }
 
     setCreateError(null);
-    createTopic.mutate(
+    createWorkspace.mutate(
       { title },
       {
         onSuccess: (created) => {
-          setNewTopic('');
+          setNewWorkspace('');
           if (created) {
             void router.push(workspaceHref(created.id));
           }
           onNavigate?.();
         },
         onError: (error) => {
-          setCreateError(error.message || 'Could not create the workspace.');
+          setCreateError(
+            getActionErrorMessage(error, 'Could not create the workspace.'),
+          );
         },
       },
     );
   };
 
-  const openRename = (topic: Topic) => {
-    setTopicToRename(topic);
-    setRenameValue(topic.title);
+  const openRename = (workspace: Workspace) => {
+    setWorkspaceToRename(workspace);
+    setRenameValue(workspace.title);
     setRenameError(null);
   };
 
   const closeRename = () => {
-    if (updateTopic.isPending) {
+    if (updateWorkspace.isPending) {
       return;
     }
-    setTopicToRename(null);
+    setWorkspaceToRename(null);
     setRenameError(null);
   };
 
   const handleRename = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!topicToRename) {
+    if (!workspaceToRename) {
       return;
     }
 
@@ -128,50 +144,54 @@ export default function AppSidebar({
     }
 
     setRenameError(null);
-    updateTopic.mutate(
-      { id: topicToRename.id, title },
+    updateWorkspace.mutate(
+      { id: workspaceToRename.id, title },
       {
         onSuccess: () => {
-          setTopicToRename(null);
+          setWorkspaceToRename(null);
         },
         onError: (error) => {
-          setRenameError(error.message || 'Could not rename the workspace.');
+          setRenameError(
+            getActionErrorMessage(error, 'Could not rename the workspace.'),
+          );
         },
       },
     );
   };
 
-  const openDelete = (topic: Topic) => {
-    setTopicToDelete(topic);
+  const openDelete = (workspace: Workspace) => {
+    setWorkspaceToDelete(workspace);
     setDeleteError(null);
   };
 
   const closeDelete = () => {
-    if (deleteTopic.isPending) {
+    if (deleteWorkspace.isPending) {
       return;
     }
-    setTopicToDelete(null);
+    setWorkspaceToDelete(null);
     setDeleteError(null);
   };
 
   const confirmDelete = () => {
-    if (!topicToDelete) {
+    if (!workspaceToDelete) {
       return;
     }
 
-    const deletedId = topicToDelete.id;
+    const deletedId = workspaceToDelete.id;
     setDeleteError(null);
-    deleteTopic.mutate(
+    deleteWorkspace.mutate(
       { id: deletedId },
       {
         onSuccess: () => {
-          setTopicToDelete(null);
-          if (selectedTopicId === deletedId) {
+          setWorkspaceToDelete(null);
+          if (selectedWorkspaceId === deletedId) {
             void router.push('/');
           }
         },
         onError: (error) => {
-          setDeleteError(error.message || 'Could not delete the workspace.');
+          setDeleteError(
+            getActionErrorMessage(error, 'Could not delete the workspace.'),
+          );
         },
       },
     );
@@ -183,8 +203,8 @@ export default function AppSidebar({
         <div className={classes.section}>
           <Link
             href="/"
-            className={`${classes.navItem} ${selectedTopicId ? '' : classes.navItemActive}`}
-            aria-current={selectedTopicId ? undefined : 'page'}
+            className={`${classes.navItem} ${selectedWorkspaceId ? '' : classes.navItemActive}`}
+            aria-current={selectedWorkspaceId ? undefined : 'page'}
             onClick={onNavigate}
           >
             <span
@@ -201,14 +221,14 @@ export default function AppSidebar({
 
         <div className={classes.section}>
           <form className={classes.addForm} onSubmit={handleCreate} noValidate>
-            <label htmlFor="new-topic" className="visually-hidden">
+            <label htmlFor="new-workspace" className="visually-hidden">
               New workspace name
             </label>
             <Input
-              id="new-topic"
-              value={newTopic}
+              id="new-workspace"
+              value={newWorkspace}
               onChange={(event) => {
-                setNewTopic(event.currentTarget.value);
+                setNewWorkspace(event.currentTarget.value);
                 if (createError) {
                   setCreateError(null);
                 }
@@ -216,14 +236,14 @@ export default function AppSidebar({
               placeholder="Add a workspace..."
               maxLength={80}
               aria-invalid={createError ? true : undefined}
-              aria-describedby={createError ? 'new-topic-error' : undefined}
+              aria-describedby={createError ? 'new-workspace-error' : undefined}
               className={classes.addInput}
             />
             <Button
               type="submit"
               variant="default"
               leftSection={<IconPlus size={15} />}
-              loading={createTopic.isPending}
+              loading={createWorkspace.isPending}
               className={classes.addButton}
             >
               Add
@@ -231,7 +251,7 @@ export default function AppSidebar({
           </form>
           {createError ? (
             <Text
-              id="new-topic-error"
+              id="new-workspace-error"
               role="alert"
               size="xs"
               c="red"
@@ -245,11 +265,11 @@ export default function AppSidebar({
           <div className={classes.sectionHeader}>
             <h2 className={classes.sectionTitle}>Workspaces</h2>
             <Text size="xs" c="dimmed">
-              {topics.length}
+              {workspaces.length}
             </Text>
           </div>
 
-          {isPending ? <TopicsSkeleton /> : null}
+          {isPending ? <WorkspacesSkeleton /> : null}
 
           {isError ? (
             <div className={classes.inlineError} role="alert">
@@ -266,21 +286,21 @@ export default function AppSidebar({
             </div>
           ) : null}
 
-          {!(isPending || isError) && topics.length === 0 ? (
-            <Text size="xs" c="dimmed" className={classes.emptyTopics}>
+          {!(isPending || isError) && workspaces.length === 0 ? (
+            <Text size="xs" c="dimmed" className={classes.emptyWorkspaces}>
               No workspaces yet. Add one above to start organizing your notes.
             </Text>
           ) : null}
 
-          {!(isPending || isError) && topics.length > 0 ? (
-            <ul className={classes.topicList}>
-              {topics.map((topic, index) => {
-                const active = selectedTopicId === topic.id;
+          {!(isPending || isError) && workspaces.length > 0 ? (
+            <ul className={classes.workspaceList}>
+              {workspaces.map((workspace, index) => {
+                const active = selectedWorkspaceId === workspace.id;
 
                 return (
-                  <li key={topic.id} className={classes.topicRow}>
+                  <li key={workspace.id} className={classes.workspaceRow}>
                     <Link
-                      href={workspaceHref(topic.id)}
+                      href={workspaceHref(workspace.id)}
                       className={`${classes.navItem} ${active ? classes.navItemActive : ''}`}
                       aria-current={active ? 'page' : undefined}
                       onClick={onNavigate}
@@ -292,17 +312,21 @@ export default function AppSidebar({
                       >
                         <IconHash size={16} />
                       </span>
-                      <span className={classes.navLabel}>{topic.title}</span>
-                      <span className={classes.count}>{topic.noteCount}</span>
+                      <span className={classes.navLabel}>
+                        {workspace.title}
+                      </span>
+                      <span className={classes.count}>
+                        {workspace.noteCount}
+                      </span>
                     </Link>
                     <Menu position="bottom-end" width={170} withinPortal>
                       <Menu.Target>
                         <ActionIcon
-                          className={classes.topicMenu}
+                          className={classes.workspaceMenu}
                           variant="subtle"
                           color="gray"
                           size={32}
-                          aria-label={`Manage workspace ${topic.title}`}
+                          aria-label={`Manage workspace ${workspace.title}`}
                         >
                           <IconDots size={16} />
                         </ActionIcon>
@@ -310,14 +334,14 @@ export default function AppSidebar({
                       <Menu.Dropdown>
                         <Menu.Item
                           leftSection={<IconPencil size={15} />}
-                          onClick={() => openRename(topic)}
+                          onClick={() => openRename(workspace)}
                         >
                           Rename
                         </Menu.Item>
                         <Menu.Item
                           color="red"
                           leftSection={<IconTrash size={15} />}
-                          onClick={() => openDelete(topic)}
+                          onClick={() => openDelete(workspace)}
                         >
                           Delete
                         </Menu.Item>
@@ -332,7 +356,7 @@ export default function AppSidebar({
       </div>
 
       <Modal
-        opened={Boolean(topicToRename)}
+        opened={Boolean(workspaceToRename)}
         onClose={closeRename}
         title="Rename workspace"
         size="md"
@@ -367,11 +391,11 @@ export default function AppSidebar({
               <Button
                 variant="default"
                 onClick={closeRename}
-                disabled={updateTopic.isPending}
+                disabled={updateWorkspace.isPending}
               >
                 Cancel
               </Button>
-              <Button type="submit" loading={updateTopic.isPending}>
+              <Button type="submit" loading={updateWorkspace.isPending}>
                 Save changes
               </Button>
             </div>
@@ -380,20 +404,20 @@ export default function AppSidebar({
       </Modal>
 
       <ConfirmModal
-        isOpen={Boolean(topicToDelete)}
+        isOpen={Boolean(workspaceToDelete)}
         onClose={closeDelete}
         title="Delete workspace"
         confirmAction={confirmDelete}
         cancelAction={closeDelete}
-        loading={deleteTopic.isPending}
+        loading={deleteWorkspace.isPending}
         error={deleteError}
         confirmLabel="Delete workspace"
         message={
-          topicToDelete
-            ? `Delete “${topicToDelete.title}”? ${
-                topicToDelete.noteCount > 0
-                  ? `This will also delete ${topicToDelete.noteCount} ${
-                      topicToDelete.noteCount === 1 ? 'note' : 'notes'
+          workspaceToDelete
+            ? `Delete “${workspaceToDelete.title}”? ${
+                workspaceToDelete.noteCount > 0
+                  ? `This will also delete ${workspaceToDelete.noteCount} ${
+                      workspaceToDelete.noteCount === 1 ? 'note' : 'notes'
                     }. `
                   : ''
               }This cannot be undone.`

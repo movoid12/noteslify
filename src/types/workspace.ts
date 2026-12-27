@@ -1,4 +1,4 @@
-export type Topic = {
+export type Workspace = {
   id: string;
   title: string;
   createdAt: Date | string;
@@ -11,8 +11,8 @@ export type Note = {
   id: string;
   title: string;
   content: string;
-  topicId: string;
+  workspaceId: string;
   createdAt: Date | string;
   updatedAt: Date | string;
-  topicTitle: string;
+  workspaceTitle: string;
 };

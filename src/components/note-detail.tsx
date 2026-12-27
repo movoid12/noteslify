@@ -13,7 +13,7 @@ import rehypeSanitize from 'rehype-sanitize';
 import remarkGfm from 'remark-gfm';
 import BackButton from '~/components/buttons/back-button';
 import NoteEditor from '~/components/note-editor';
-import { useTopics } from '~/hooks/use-topics';
+import { useWorkspaces } from '~/hooks/use-workspaces';
 import { workspaceHref } from '~/lib/search-params';
 import type { Note } from '~/types/workspace';
 import { useMarkdownComponents } from '~/utils/markdown-config';
@@ -24,18 +24,23 @@ dayjs.extend(relativeTime);
 export function NoteDetail({ note }: { note: Note }) {
   const router = useRouter();
   const markdownComponents = useMarkdownComponents();
-  const { data: topicsData } = useTopics();
+  const { data: workspacesData } = useWorkspaces();
   const [editOpened, { open: openEdit, close: closeEdit }] =
     useDisclosure(false);
-  const topicHref = workspaceHref(note.topicId);
-  const topics = topicsData?.some((topic) => topic.id === note.topicId)
-    ? topicsData
-    : [{ id: note.topicId, title: note.topicTitle }, ...(topicsData ?? [])];
+  const workspaceLink = workspaceHref(note.workspaceId);
+  const workspaces = workspacesData?.some(
+    (workspace) => workspace.id === note.workspaceId,
+  )
+    ? workspacesData
+    : [
+        { id: note.workspaceId, title: note.workspaceTitle },
+        ...(workspacesData ?? []),
+      ];
 
   const handleSaved = (savedNote: Note) => {
-    if (savedNote.topicId !== note.topicId) {
+    if (savedNote.workspaceId !== note.workspaceId) {
       void router.replace(
-        `/topics/${encodeURIComponent(savedNote.topicTitle || 'notes')}/notes/${savedNote.id}`,
+        `/workspaces/${encodeURIComponent(savedNote.workspaceTitle || 'notes')}/notes/${savedNote.id}`,
       );
     }
   };
@@ -51,11 +56,11 @@ export function NoteDetail({ note }: { note: Note }) {
     <>
       <article className={classes.page}>
         <div className={classes.topBar}>
-          <BackButton href={topicHref} label="Back to notes" />
+          <BackButton href={workspaceLink} label="Back to notes" />
           <div className={classes.topActions}>
-            <Link href={topicHref} className={classes.topicBadge}>
+            <Link href={workspaceLink} className={classes.workspaceBadge}>
               <IconHash size={12} aria-hidden="true" />
-              {note.topicTitle}
+              {note.workspaceTitle}
             </Link>
             <Button
               size="sm"
@@ -97,8 +102,8 @@ export function NoteDetail({ note }: { note: Note }) {
       <NoteEditor
         opened={editOpened}
         onClose={closeEdit}
-        topics={topics}
-        selectedTopicId={note.topicId}
+        workspaces={workspaces}
+        selectedWorkspaceId={note.workspaceId}
         note={note}
         onSaved={handleSaved}
       />
