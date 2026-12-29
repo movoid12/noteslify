@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/movoid12/noteslify/compare/v0.3.0...v0.4.0) (2026-12-28)
+
+
+### Features
+
+* **editor:** implement NoteContentPreview for enhanced markdown rendering and refactor note detail component ([#38](https://github.com/movoid12/noteslify/issues/38)) ([87164aa](https://github.com/movoid12/noteslify/commit/87164aadb97656d19a9f1e79d1d92f2b0bd9b0c6))
+
 ## [0.3.0](https://github.com/movoid12/noteslify/compare/v0.2.0...v0.3.0) (2026-12-27)
 
 
